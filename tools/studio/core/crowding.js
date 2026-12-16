@@ -26,7 +26,7 @@ import * as GROVE from '../../../src/render/loosespell/layout.js';
 import * as RUINS from '../../../src/render/duskbell/layout.js';
 import * as NINEGATES from '../../../src/render/ninegates/layout.js';
 import * as ONEPOT from '../../../src/render/onepot/layout.js';
-import * as CRYSTALCAVE from '../../../src/render/crystalcave/layout.js';
+import * as SUNPIPES from '../../../src/render/sunpipes/layout.js';
 import * as SERPENTSPRINGS from '../../../src/render/serpentsprings/layout.js';
 import * as FROZENPEAK from '../../../src/render/frozenpeak/layout.js';
 import * as BOTTLEGARDEN from '../../../src/render/bottlegarden/layout.js';
@@ -38,7 +38,7 @@ import * as SKYGARDEN from '../../../src/render/skygarden/layout.js';
 import { gardenMap } from '../../../src/world/garden.js';
 
 // A painted town's own layout (data only): its buildings' widths, signs, doors and small props (render/<town>/layout.js).
-export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER, harbor: HARBOR, coinbridge: COINBRIDGE, lanternlagoon: LAGOON, slowmoss: WOODS, hushbell: GLADE, stonewind: CANYON, hotiron: CRAG, moonlitridge: RIDGE, loosespell: GROVE, duskbell: RUINS, ninegates: NINEGATES, onepot: ONEPOT, crystalcave: CRYSTALCAVE, serpentsprings: SERPENTSPRINGS, frozenpeak: FROZENPEAK, bottlegarden: BOTTLEGARDEN, skygarden: SKYGARDEN, starfall: STARFALL, dawnbeach: DAWNBEACH, practicefield: PRACTICEFIELD, sunnydock: SUNNYDOCK };
+export const PAINTED_LAYOUTS = { sprout: SPROUT, petalmeadow: MEADOW, cloverhills: CLOVER, harbor: HARBOR, coinbridge: COINBRIDGE, lanternlagoon: LAGOON, slowmoss: WOODS, hushbell: GLADE, stonewind: CANYON, hotiron: CRAG, moonlitridge: RIDGE, loosespell: GROVE, duskbell: RUINS, ninegates: NINEGATES, onepot: ONEPOT, sunpipes: SUNPIPES, serpentsprings: SERPENTSPRINGS, frozenpeak: FROZENPEAK, bottlegarden: BOTTLEGARDEN, skygarden: SKYGARDEN, starfall: STARFALL, dawnbeach: DAWNBEACH, practicefield: PRACTICEFIELD, sunnydock: SUNNYDOCK };
 // The painted map of a painting (the Mochi Garden is built per player, world/garden.js, not in MAPS).
 export const paintedMap = (paint) => Object.values(MAPS).find((m) => m.look?.painted === paint) ?? (paint === 'skygarden' ? gardenMap() : undefined);
 // How far apart two painted things stand at least (px), so no two press into each other (the stove into the fountain).

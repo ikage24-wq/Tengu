@@ -20,14 +20,22 @@
     }
   },
   "cave": {
-    "at": "2026-12-07",
-    "said": "Yes, test and commit",
-    "score": 70,
+    "at": "2026-12-16",
+    "said": "heavily polish them make them feel alive, unique fun, fitting their own theme, and then heavily recheck them (standing order 2026-12-16; every finding looked at)",
+    "score": 35,
     "checks": {
       "bare-walls": {
-        "bad": 21,
-        "warn": 26,
-        "value": 0.356
+        "bad": 8,
+        "warn": 30,
+        "value": 0.165
+      },
+      "fight-band": {
+        "bad": 0,
+        "warn": 1
+      },
+      "tips": {
+        "bad": 16,
+        "warn": 0
       }
     }
   },

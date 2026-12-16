@@ -52,8 +52,8 @@ const LOOKS = {
   canopydoor: { light: '#ffe2b0', shade: '#2e1a10', rays: 0, sun: 0.4, pool: 0.2, warm: '#ffd290' },
   // (Manor Hill at night, render/manorgate/: moonlight from up right, warm lamplight, hardly any rays.)
   manorhill: { light: '#e6dcff', shade: '#2c2260', rays: 0.1, sun: 0.6, pool: 0.18, warm: '#ffdcae' },
-  // (the Crystal Cave, render/crystalcave/: one warm sunbeam in a cool crystal dark.)
-  sunbeam: { light: '#fff0c8', shade: '#26245e', rays: 0, sun: 0.5, pool: 0.2, warm: '#ffe2b0' },
+  // (the Crystal Cave, render/sunpipes/: lamps of every colour, and the dark is its own business.)
+  sunpipes: { light: '#fff0c8', shade: '#1c3c5e', rays: 0, sun: 0.5, pool: 0.14, warm: '#ffe2b0' },
   throne: { light: '#c9b6ff', shade: '#1f1846', rays: 0, sun: 0.5, pool: 0.22, warm: '#e6dcff' },
   // (The Mochi Show's hall, world/mochi-show.js: a theatre - no daylight, darker toward its edges.)
   showhall: { light: '#ffe2c8', shade: '#160a1e', rays: 0, sun: 0.5, pool: 0, top: false },

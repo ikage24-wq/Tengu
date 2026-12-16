@@ -66,7 +66,7 @@ const add = (s) => (lines.push(s), accept || console.log(s));
 let bad = 0;
 let look = 0;
 
-// The map's own test: a test file named after it (crystalcave for the Crystal Cave, glade for the Whispering Glade)
+// The map's own test: a test file named after it (sunpipes for the Crystal Cave, glade for the Whispering Glade)
 // that also names its id.
 const squash = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const all = readdirSync(path.join(ROOT, 'tests')).filter((f) => f.endsWith('.test.js')).map((f) => f.slice(0, -8));

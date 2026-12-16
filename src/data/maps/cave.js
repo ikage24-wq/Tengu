@@ -1,105 +1,110 @@
 import { SPOT } from '../gathering.js';
 
-// Crystal Cave (remade from scratch 2026-12-07, docs/remakes/crystal-cave.md, the player's pick "A, Lights,
-// Please"): painted (render/crystalcave/, `painted: 'crystalcave'`), 2600 wide and tall, zones by height. Prismaris
-// is scared of the dark, so he catches the one sunbeam that falls through the crack in the cave's roof (a big prism
-// wedged in it: DAYLIGHT: IN) and bounces it all the way down to his door with three giant crystal mirrors. The beam
-// zigzags down the cavern and its floors follow it: the Skylight Ledge under the crack at the top (the Sky Garden up
-// the rope ladder, Prism Scorpions sunbathing by their sun loungers in the daylight), Mirror One on the west wall, the Tea road coming
-// in at the west mouth, a crystal bridge across to Mirror Two on the east wall (Serpent Springs' warm tunnel past it,
-// the draught rising up the east wall to the crack: Up to ride it), the low walk across to Mirror Three, and at the
-// bottom the turtles' lake, Prismaris's Dark Throne door where the beam ends, and right next to it his old Crystal
-// Throne, shut, with a note pinned on it: MOVED ← P. The beam
-// only passes through the clear crystal bridges, never the rock. In Chapter 10 it goes out (he has drunk every
-// light); after it he has a nightlight of his own.
+// Crystal Cave (remade from scratch 2026-12-16, docs/remakes/crystal-cave.md): painted (render/sunpipes/, `painted:
+// 'sunpipes'`). Prismaris is scared of the dark, so he has had the sun plumbed in. Daylight falls through the crack in the
+// roof into a brass funnel, an organ of crystal splits it into colours, and it runs through glass pipes like water to every
+// lamp in the cave; what's left over goes in the tank, in jars, in the bath. There's a plug on a chain with DO NOT PULL on
+// it, and it's the quickest way up. Climb it and all the light runs out: and the cave, in the dark, is the prettiest it
+// ever is. Then the sun comes back down the pipes, lamp by lamp.
+//   bottom  the turtles' old lake, lit from below; his two doors; the lamps he has borrowed
+//   middle  his bed, the bottling works, the plug, the tank; Serpent Springs' warm tunnel in the east wall
+//   top     the Skylight Ledge: the funnel, the bath of sunshine, the Sky Garden up through the crack
+// In Chapter 10 he has drunk the lot and the pipes are empty; after it he has a star of his own.
+const shelf = (on, x, x1, y, more = {}) => ({ x, y, w: x1 - x, bare: true, art: 'shelf', on, ...more });
+const pipe = (c, x, x1, y) => ({ x, y, w: x1 - x, bare: true, art: 'pipe', c });
+const slab = (x, w, y, more = {}) => ({ x, y, w, bare: true, art: 'slab', noSpawn: true, ...more });
+const run = (c, ...pts) => ({ kind: 'run', c, pts });
+const beam = (w, c, ...pts) => ({ kind: 'beam', w, c, pts });
 export default {
   id: 'cave', name: 'Crystal Cave', theme: 'cave', town: 'grove', world: { x: 336, y: 148 }, perSpawn: 3,
-  width: 2600, height: 1980, groundY: 1900,
-  // (what's underfoot (audio/listen.js groundOf): crystal rock, but the bridges and the jetty are wood)
-  underfoot: { bridge: 'wood', jetty: 'wood' },
-  look: { painted: 'crystalcave', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, ceiling: true, clouds: false, light: 'sunbeam', sky: ['#241e48', '#3a3068', '#54467e'], far: '#3e3268', mid: '#2e2650', midTrim: '#4a3e7a', propKeep: 0.8 },
+  width: 3200, height: 1800, groundY: 1700,
+  underfoot: { shelf: 'crystal', pipe: 'crystal', slab: 'crystal', chandelier: 'crystal', dock: 'crystal' },
+  look: { painted: 'sunpipes', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, rainbow: 0, critters: [], noAmbient: true, noFace: true, ceiling: true, clouds: false, light: 'sunpipes', sky: ['#1c4a63', '#24566c', '#2d6474'], far: '#2d6474', mid: '#1f4a60', midTrim: '#3c7a88', propKeep: 0.8 },
   // (listed bottom first, each from its height up)
   zones: [
-    { name: 'Turtle Lake', from: Infinity, color: '#5ab0c8' },
-    { name: 'Mirror Galleries', from: 1460, color: '#a890e0' },
-    { name: 'Skylight Ledge', from: 460, color: '#f0c060' },
+    { name: 'Turtle Lake', from: Infinity, color: '#5cd4f0' },
+    { name: 'The Light Works', from: 1500, color: '#ffc94a' },
+    { name: 'Skylight Ledge', from: 460, color: '#fff0b0' },
   ],
-  // The cave's floor, the turtles' lake sunk in it. (`noWade`: the turtles turn at its banks, so the jetty is a quiet
-  // place to fish.)
-  terrain: [[0, 1900], [740, 1900], [772, 1950], [1368, 1950], [1400, 1900], [2600, 1900]],
-  water: [{ x1: 744, x2: 1396, y: 1910, kind: 'sunlake', noWade: true }],
-  // The rock ledges growing out of the walls (`wall`: the side they grow from), the clear crystal bridges across the
-  // middle (the only floors the beam may pass through), the fishing jetty, a crystal floe drifting on the lake.
+  terrain: [[0, 1640], [300, 1640], [400, 1700], [900, 1700], [930, 1750], [1606, 1750], [1636, 1700], [2620, 1700], [2740, 1630], [3200, 1630]],
+  water: [{ x1: 904, x2: 1632, y: 1710, kind: 'sunlake', noWade: true }],
   platforms: [
-    { x: 0, y: 320, w: 640, bare: true, art: 'ledge', wall: 'west' },
-    { x: 640, y: 320, w: 980, bare: true, art: 'bridge' },
-    { x: 1620, y: 320, w: 980, bare: true, art: 'ledge', wall: 'east' },
-    { x: 0, y: 580, w: 760, bare: true, art: 'ledge', wall: 'west' },
-    { x: 0, y: 840, w: 660, bare: true, art: 'ledge', wall: 'west' },
-    { x: 660, y: 920, w: 1060, bare: true, art: 'bridge' },
-    { x: 1650, y: 1080, w: 950, bare: true, art: 'ledge', wall: 'east' },
-    { x: 0, y: 1340, w: 560, bare: true, art: 'ledge', wall: 'west' },
-    { x: 560, y: 1340, w: 1000, bare: true, art: 'bridge' },
-    { x: 1560, y: 1340, w: 1040, bare: true, art: 'ledge', wall: 'east' },
-    { x: 0, y: 1600, w: 680, bare: true, art: 'ledge', wall: 'west' },
-    { x: 1760, y: 1620, w: 840, bare: true, art: 'ledge', wall: 'east' },
-    { x: 744, y: 1900, w: 92, bare: true, art: 'jetty', walkOn: true, noSpawn: true },
-    { x: 960, y: 1906, w: 66, bare: true, art: 'floe', afloat: true, noSpawn: true, drift: { dx: 280, period: 16 } },
+    // the top
+    shelf('bats', 0, 644, 380), pipe('gold', 680, 1264, 360), shelf('sun', 1300, 1940, 344), shelf('bath', 1976, 2700, 330), shelf('jars', 2740, 3200, 344),
+    // the upper works
+    shelf('candles', 0, 560, 700), pipe('rose', 596, 1144, 712), shelf('organ', 1180, 1800, 700), shelf('ball', 2100, 2580, 780), shelf('shadow', 2616, 2920, 830),
+    // the middle
+    shelf('entry', 0, 620, 1060), pipe('mint', 654, 1090, 1070), shelf('tank', 1124, 1900, 1080), shelf('springs', 2590, 3200, 1180),
+    // the lower works
+    shelf('bed', 0, 560, 1400), slab(594, 72, 1440), shelf('works', 700, 1160, 1480), shelf('plug', 1200, 1820, 1400), slab(1856, 70, 1350), shelf('lights', 1960, 2460, 1300), slab(2492, 64, 1240), shelf('street', 2760, 3200, 1420),
+    // the crystal you fish off, and the chandelier, which goes up and down
+    { x: 886, y: 1684, w: 112, bare: true, art: 'dock', noSpawn: true },
+    { x: 1936, y: 766, w: 130, bare: true, art: 'chandelier', noSpawn: true, lift: { dy: 314, period: 12, down: true } },
   ],
-  // The crystal ladders, each from a floor to the next one down.
+  // ladders of crystal rungs, and three chains with a plug on them (`plug`: which)
   ropes: [
-    { x: 520, top: 320, bottom: 580, ladder: true }, { x: 232, top: 580, bottom: 840, ladder: true },
-    { x: 1676, top: 920, bottom: 1080, ladder: true }, { x: 2200, top: 1080, bottom: 1340, ladder: true },
-    { x: 360, top: 1340, bottom: 1600, ladder: true }, { x: 100, top: 1600, bottom: 1900, ladder: true },
-    { x: 1840, top: 1340, bottom: 1620, ladder: true }, { x: 2540, top: 1620, bottom: 1900, ladder: true },
+    { x: 120, top: 380, bottom: 700, ladder: true }, { x: 520, top: 700, bottom: 1060, ladder: true }, { x: 330, top: 1060, bottom: 1400, ladder: true }, { x: 480, top: 1400, bottom: 1700, ladder: true },
+    { x: 1400, top: 344, bottom: 700, ladder: true }, { x: 1240, top: 700, bottom: 1080, ladder: true }, { x: 1740, top: 1400, bottom: 1700, ladder: true },
+    { x: 2650, top: 830, bottom: 1180, ladder: true }, { x: 2300, top: 1300, bottom: 1700, ladder: true }, { x: 2820, top: 1180, bottom: 1420, ladder: true }, { x: 3130, top: 1420, bottom: 1630, ladder: true },
+    { x: 1560, top: 1080, bottom: 1400, plug: 1 }, { x: 2160, top: 330, bottom: 780, plug: 2 }, { x: 1040, top: 1070, bottom: 1480, plug: 3 },
   ],
-  // The draught: the cave breathes in through its mouths and out through the crack, so the air rises up the east wall
-  // from Mirror Two to the Skylight Ledge, glittering with crystal dust (Up to ride it). (Tora's lean.)
-  updrafts: [{ x: 2400, w: 50, top: 280, bottom: 1080, kind: 'draught' }],
-  // The cave's painted scenery (render/crystalcave/), each a thing the studio's Layout tool picks and drags: the prism
-  // in the crack the beam starts at, the three mirrors in the order it reaches them, Prismaris's signs, the Prism Scorpions' sun loungers.
+  // Tora's draught: warm air off the springs' tunnel, up the east wall and out of the crack (Up to ride it)
+  updrafts: [{ x: 3020, w: 50, top: 304, bottom: 1180, kind: 'draught' }],
   scenery: [
-    { kind: 'prism', x: 1880, y: 190 },
-    { kind: 'mirror', n: 1, x: 690, y: 580 },
-    { kind: 'mirror', n: 2, x: 1900, y: 1080 },
-    { kind: 'mirror', n: 3, x: 600, y: 1600 },
-    { kind: 'sign', say: 'please', x: 1210, y: 320 },
-    { kind: 'sign', say: 'mind', x: 1790, y: 1080 },
-    { kind: 'loungers', x: 2060, y: 320 },
+    { kind: 'crack', x: 2010, w: 600 },
+    { kind: 'bats', x: 300, y: 380 },
+    { kind: 'funnel', x: 1800, y: 344 }, { kind: 'tub', x: 2440, y: 330 }, { kind: 'lounger', x: 2610, y: 330 },
+    { kind: 'sky', say: 'DAWN', x: 2812, y: 344 }, { kind: 'sky', say: 'NOON', x: 2920, y: 344 }, { kind: 'sky', say: 'DUSK', x: 3126, y: 344 },
+    { kind: 'candles', x: 280, y: 700 }, { kind: 'organ', x: 1560, y: 700 }, { kind: 'ball', x: 2350, y: 780 }, { kind: 'shadow', x: 2790, y: 830 },
+    { kind: 'board', say: 'LIGHTS STAY ON', x: 200, y: 1060 }, { kind: 'bucket', x: 590, y: 1060 },
+    { kind: 'tank', x: 1560, y: 1080 }, { kind: 'gauge', x: 1800, y: 1080 },
+    { kind: 'bed', x: 150, y: 1400 }, { kind: 'works', x: 852, y: 1480 }, { kind: 'board', say: 'DO NOT PULL', x: 1440, y: 1400 }, { kind: 'cabinet', x: 2110, y: 1300 }, { kind: 'street', x: 2990, y: 1420 },
+    { kind: 'sunflowers', x: 170 }, { kind: 'empties', x: 640 }, { kind: 'fountain', x: 1270, y: 1712 }, { kind: 'ours', x: 1870 }, { kind: 'borrowed', x: 2930 },
+    // the pipes, each in its own colour, from where the light's let in to where it's let out
+    run('gold', [1800, 360], [1800, 500], [1610, 500], [1610, 560]),
+    run('gold', [1850, 360], [1850, 440], [2872, 440], [2872, 784]),
+    run('rose', [1480, 640], [1120, 640], [1120, 900], [420, 900], [420, 1200], [62, 1200], [62, 1240]),
+    run('mint', [1500, 730], [1500, 850], [1350, 850], [1350, 1220], [852, 1220], [852, 1362]),
+    run('aqua', [1620, 730], [1620, 800], [1760, 800], [1760, 1270], [1270, 1270], [1270, 1712]),
+    run('violet', [1664, 640], [1880, 640], [1880, 930], [2110, 930], [2110, 1180]),
+    run('violet', [2110, 930], [2680, 930], [2680, 1330], [2990, 1330]),
+    run('white', [1840, 1100], [1840, 1540], [2120, 1540]),
+    // the great crystals everything in the middle of the cave is built on
+    beam(64, 'ice', [430, 1760], [1290, 600]), beam(52, 'rose', [900, 1790], [1330, 1290]), beam(70, 'ice', [1480, 1790], [1180, 980]),
+    beam(58, 'mint', [940, 1800], [600, 1330]), beam(76, 'ice', [2330, 1770], [1700, 590]), beam(50, 'aqua', [1960, 1770], [2420, 1180]), beam(60, 'ice', [1470, 1790], [2210, 660]),
+    beam(66, 'ice', [3230, 1500], [2460, 640]), beam(48, 'rose', [2560, 1760], [2010, 1220]), beam(54, 'ice', [3230, 900], [2600, 210]), beam(56, 'ice', [1480, 60], [1010, 800]), beam(46, 'violet', [1720, 60], [1960, 560]),
   ],
-  // Its monsters spawn by the field rule from its own floors: Prism Scorpions up in the sun, scorpions and turtles down the
-  // galleries, Nightlight Octopuses round their lake; none in the draught (`quiet`).
+  // Prism Scorpions up in the sun and down through the works, Nightlight Octopuses round their lake
   spawnRule: {
-    monsters: 24,
+    monsters: 25,
     ground: 5,
-    quiet: [[2400, 1080, 60], [2400, 320, 60]],
+    quiet: [[3020, 1180, 60], [3020, 344, 60], [2240, 330, 90]],
     zones: [
       { name: 'Turtle Lake', mobs: ['rockgolem', 'rockgolem', 'crystalslime'] },
-      { name: 'Mirror Galleries', from: 1460, mobs: ['crystalslime', 'rockgolem'] },
+      { name: 'The Light Works', from: 1500, mobs: ['crystalslime', 'rockgolem'] },
       { name: 'Skylight Ledge', from: 460, mobs: ['crystalslime'] },
     ],
   },
   spawns: [],
-  // Its gathering spots (render/crystalcave/layout.js sourcesOf): mining rocks on the rock ledges (a gem in the one
-  // by the old throne), crystal truffles in the damp under the ledges' lips, duskcaps on the lake shore.
   nodes: [
-    { ...SPOT.ore(3), x: 300, y: 1340 }, { ...SPOT.ore(3, { gem: 0.18 }), x: 2260, y: 1620 }, { ...SPOT.ore(3), x: 1720, y: 320 },
-    { ...SPOT.herb(3, 'crystal_truffle'), x: 380, y: 580 }, { ...SPOT.herb(3, 'crystal_truffle'), x: 2100, y: 1340 }, { ...SPOT.herb(3, 'crystal_truffle'), x: 1980, y: 1900 },
-    { ...SPOT.herb(3, 'duskcap', { night: true }), x: 520, y: 1900 },
+    { ...SPOT.ore(3), x: 440, y: 700 }, { ...SPOT.ore(3, { gem: 0.18 }), x: 2570, y: 1700 }, { ...SPOT.ore(3), x: 2900, y: 1180 },
+    { ...SPOT.herb(3, 'crystal_truffle'), x: 420, y: 1400 }, { ...SPOT.herb(3, 'crystal_truffle'), x: 2400, y: 1300 }, { ...SPOT.herb(3, 'crystal_truffle'), x: 1340, y: 1080 },
+    { ...SPOT.herb(3, 'duskcap', { night: true }), x: 760, y: 1700 },
   ],
   portals: [
-    { id: 'west', x: 50, y: 840, to: 'tea', toPortal: 'east', label: 'Tanuki Tea Terraces', way: true, signed: true, wipe: ['#94c8a0', '#fff2cc'], art: { kind: 'road', light: '#fff0c0' } },
-    { id: 'east', x: 2260, y: 320, to: 'sky', toPortal: 'west', label: 'Sky Garden', way: true, signed: true, wipe: ['#8fc8ff', '#fff6ee'], art: { kind: 'crack', light: '#fff6dc' } },
-    { id: 'boss', x: 1700, y: 1900, to: 'bossroom', toPortal: 'west', label: 'Crystal Throne', way: true, signed: true, wipe: ['#3a2f7a', '#c9b6ff'], art: { kind: 'oldthrone', light: '#c9b6ff' } },
+    { id: 'west', x: 60, y: 1060, to: 'tea', toPortal: 'east', label: 'Tanuki Tea Terraces', way: true, signed: true, wipe: ['#94c8a0', '#fff2cc'], art: { kind: 'geode', peek: 'tea' } },
+    { id: 'east', x: 2240, y: 330, to: 'sky', toPortal: 'west', label: 'Sky Garden', way: true, signed: true, wipe: ['#8fc8ff', '#fff6ee'], art: { kind: 'geode', peek: 'sky' } },
+    { id: 'boss', x: 2440, y: 1700, to: 'bossroom', toPortal: 'west', label: 'Crystal Throne', way: true, signed: true, wipe: ['#3a2f7a', '#c9b6ff'], art: { kind: 'oldthrone' } },
   ],
   npcs: [],
   deco: [],
-  // Night light only where something gives it: crystal clusters glowing at the walls' foot and the ledges' tips.
+  // every lamp the pipes feed: `c` its colour, hung from (or standing on) what's there
   lamps: [
-    { x: 40, y: 280, c: '#9fe8ff', art: 'cluster' }, { x: 2560, y: 280, c: '#ffe0a8', art: 'cluster' }, { x: 610, y: 800, c: '#9fe8ff', art: 'cluster' },
-    { x: 2300, y: 1040, c: '#d8b8ff', art: 'cluster' }, { x: 40, y: 1560, c: '#b8f0ff', art: 'cluster' }, { x: 2400, y: 1580, c: '#d8b8ff', art: 'cluster' },
-    { x: 40, y: 1860, c: '#9fe8ff', art: 'cluster' }, { x: 2160, y: 1860, c: '#d8b8ff', art: 'cluster' },
+    { x: 260, y: 960, c: '#ff86a4' }, { x: 720, y: 960, c: '#ff86a4' }, { x: 1000, y: 596, c: '#ff86a4' },
+    { x: 1160, y: 1280, c: '#6ee0a0' }, { x: 1304, y: 940, c: '#6ee0a0' }, { x: 1664, y: 1336, c: '#5cd4f0' }, { x: 1340, y: 1560, c: '#5cd4f0' }, { x: 1722, y: 950, c: '#5cd4f0' },
+    { x: 2400, y: 990, c: '#b08cf8' }, { x: 2730, y: 1040, c: '#b08cf8' }, { x: 2990, y: 1340, c: '#ffe89a', art: 'street' },
+    { x: 2300, y: 500, c: '#ffc94a' }, { x: 2560, y: 500, c: '#ffc94a' }, { x: 1710, y: 560, c: '#ffc94a' }, { x: 1980, y: 1600, c: '#fff4cc' }, { x: 2226, y: 1600, c: '#fff4cc', art: 'post' },
   ],
-  spirit: { x: 1200, y: 860 },
-  habitats: { crystalslime: { naps: true, home: { x: 2060, y: 320 } }, rockgolem: { naps: true, home: { x: 2040, y: 1900 } } },
+  spirit: { x: 1600, y: 620 },
+  habitats: { crystalslime: { naps: true, home: { x: 2440, y: 330 } }, rockgolem: { naps: true, home: { x: 1870, y: 1700 } } },
 };

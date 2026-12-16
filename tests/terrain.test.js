@@ -116,7 +116,8 @@ test('on every field map, party members can travel between any two surfaces open
       // (The map's clock runs as in the game, so its drifting clouds glide and can be waited for.)
       map.clock = 0;
       // (Onto a drifting cloud anywhere counts: the spot on it moves with it.)
-      for (; t < 60 * 40 && !(surfaceOf(nav, body) === b && (sb.drift || Math.abs(body.x - tx) < 8)); t++) {
+      // (a minute: Windy Canyon's way round by the tower and the glider takes 46 s, most of it waiting for the glider)
+      for (; t < 60 * 60 && !(surfaceOf(nav, body) === b && (sb.drift || Math.abs(body.x - tx) < 8)); t++) {
         const { intent, lost } = followPath(nav, body, path, tx);
         if (lost && surfaceOf(nav, body) >= 0) path = findPath(nav, surfaceOf(nav, body), body.x, b, tx) ?? [];
         // (a rider, as party members are: each moves through her own fighter world, world/companions/twin.js, stepped
@@ -127,9 +128,42 @@ test('on every field map, party members can travel between any two surfaces open
         map.clock += DT;
       }
       map.clock = 0;
-      assert.ok(t < 60 * 40, `${map.id}: from (${Math.round(x0)}, ${sa.yAt(x0)}) to (${Math.round(tx)}, ${sb.yAt(tx)}), stuck at (${Math.round(body.x)}, ${Math.round(body.y)})`);
+      assert.ok(t < 60 * 60, `${map.id}: from (${Math.round(x0)}, ${sa.yAt(x0)}) to (${Math.round(tx)}, ${sb.yAt(tx)}), stuck at (${Math.round(body.x)}, ${Math.round(body.y)})`);
     }
   }
+});
+
+// (2026-12-16: the dozen at random above missed 24 ways that went round and round for good, off the Tea Terraces' steps,
+// onto the Crystal Cave's chandelier, by Clover Hills' trolley and the Carnival's ponies. So: every one, middle to middle.)
+test('no way between any two floors, on any map, goes round and round', async () => {
+  const { MAPS } = await import('../src/data/maps.js');
+  const stuck = [];
+  const mid = (s) => (s.x1 + s.x2) / 2;
+  for (const map of Object.values(MAPS)) {
+    const S = surfacesOf(map);
+    const nav = navOf(map);
+    const ride = { ...map, springs: [] };
+    for (let i = 0; i < S.length; i++) for (let j = 0; j < S.length; j++) {
+      if (i === j || S[i].lift || S[j].lift) continue;
+      const tx = mid(S[j]);
+      const body = createBody(mid(S[i]), S[i].yAt(mid(S[i])));
+      body.surface = S[i];
+      let path = findPath(nav, i, body.x, j, tx);
+      if (!path) continue;
+      let t = 0;
+      for (map.clock = 0; t < 7200 && !(surfaceOf(nav, body) === j && (S[j].drift || Math.abs(body.x - tx) < 8)); t++) {
+        const { intent, lost } = followPath(nav, body, path, tx);
+        const here = surfaceOf(nav, body);
+        if (lost && here >= 0) path = findPath(nav, here, body.x, j, tx) ?? [];
+        ride.clock = map.clock;
+        stepBody(body, ride, intent, DT, { rider: true });
+        map.clock += DT;
+      }
+      map.clock = 0;
+      if (t >= 7200) stuck.push(`${map.id}: ${Math.round(mid(S[i]))},${Math.round(S[i].yAt(mid(S[i])))} to ${Math.round(tx)},${Math.round(S[j].yAt(tx))}`);
+    }
+  }
+  assert.deepEqual(stuck, []);
 });
 
 // (2026-12-16, the beach's old dune: a slope read a few px ahead passed for a wall, and held her to a tenth of her speed.)

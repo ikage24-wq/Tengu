@@ -76,7 +76,7 @@ export function drawWaterBack(ctx, map, cam, width, time) {
     if (x1 <= x0) continue;
     // (the Tea Terraces' iced pond paints itself: render/onepot/)
     if (w.kind === 'iced') continue;
-    // (and the Crystal Cave's sunlit lake: render/crystalcave/)
+    // (and the Crystal Cave's sunlit lake: render/sunpipes/)
     if (w.kind === 'sunlake') continue;
     // (and Serpent Springs' quiet hot pool: render/serpentsprings/)
     if (w.kind === 'onsen') continue;

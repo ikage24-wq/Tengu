@@ -673,7 +673,7 @@ export function drawMovers(ctx, map, cam, width, height, time) {
     if (u.kind === 'bellows') continue;
     // (and the Tea Terraces' kettle its steam: render/onepot/)
     if (u.kind === 'steam') continue;
-    // (and the Crystal Cave's warm draught its own glitter: render/crystalcave/)
+    // (and the Crystal Cave's warm draught its own glitter: render/sunpipes/)
     if (u.kind === 'draught') continue;
     // (and Serpent Springs' leaky valve its own steam: render/serpentsprings/)
     if (u.kind === 'boiler') continue;

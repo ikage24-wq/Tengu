@@ -143,6 +143,14 @@ export function navOf(map) {
             }
           }
         }
+        // (And in the air they steer well onto the ledge they're after: if another one is in the way there, that's the
+        // one they come down on. The Tea Terraces' steps each poke a few px past the one under: up and off, forever.)
+        if (j >= 0 && j !== i) {
+          const b = view(j);
+          const onto = Math.max(b.x1 + INSET, Math.min(b.x2 - INSET, x));
+          const k = under(onto, a.yAt(from) + 8);
+          if (k >= 0 && k !== i && k !== j && view(k).yAt(onto) < b.yAt(onto) - 4) j = k;
+        }
         if (j >= 0 && j !== i && !springOn(view, j, x, x + dir * 40)) push(i, { to: j, kind: 'walk', lo: x, hi: x });
       }
     }
@@ -193,6 +201,9 @@ export function navOf(map) {
           if (!offAt.has(key)) offAt.set(key, []);
           offAt.get(key).push({ ...e, cloud: d, cloudAt: off, wait, takeLo: e.lo - left, takeHi: e.hi - left });
         }
+        // (A step off an edge that only just meets the end of its glide is never sure of it: `cloudStep` wants 6 px, so
+        // they stood at the edge waiting for good, over Clover Hills' trolley and the Carnival's ponies.)
+        else if (e.to === d && e.kind === 'walk' && (e.lo < at.x1 + 6 || e.lo > at.x2 - 6)) return;
         else if (e.to === d) nav.edges[i].push({ ...e, cloud: d, cloudAt: off, wait, land: e.land ?? Math.max(e.lo, Math.min(e.hi, (at.x1 + at.x2) / 2)), landRel: (e.land ?? Math.max(e.lo, Math.min(e.hi, (at.x1 + at.x2) / 2))) - left });
       });
     }
@@ -348,12 +359,16 @@ export function followPath(nav, body, path, tx, near = 4) {
     // updraft, or a jump that went straight up): drift across onto it.
     // Lifted by an updraft above where the path ends (or already over it, on the way down from
     // one): straight there, skipping the steps between.
-    // (Rising, over it only counts with nothing else between: a jump up off a ledge that overhangs
+    // (Over it only counts with nothing else between, rising or falling: a jump up off a ledge that overhangs
     // the last floor would otherwise turn back for it in mid-air and land on the ledge again, forever.)
     const lastI = path.length ? path[path.length - 1].to : -1;
     const last = lastI >= 0 ? nav.surfaces[lastI] : null;
-    if (last && ((body.lifted && drifts(body, last)) || (contains(last, body.x) && (body.vy > 0 || firstBelow(nav, body.x, body.y) === lastI))) && body.y < last.yAt(Math.max(last.x1, Math.min(last.x2, body.x))) - 4) {
-      toward(Math.max(last.x1 + 10, Math.min(last.x2 - 10, tx)), 3);
+    if (last && ((body.lifted && drifts(body, last)) || (contains(last, body.x) && firstBelow(nav, body.x, body.y) === lastI)) && body.y < last.yAt(Math.max(last.x1, Math.min(last.x2, body.x))) - 4) {
+      // (Only as far as it's a clear drop: another ledge between them and the goal would catch them on the way.)
+      const goal = Math.max(last.x1 + 10, Math.min(last.x2 - 10, tx));
+      const way = body.x + Math.sign(goal - body.x) * Math.min(Math.abs(goal - body.x), 14);
+      const first = firstBelow(nav, way, body.y);
+      if (first === lastI || first < 0 || body.lifted) toward(goal, 3);
       return { intent, lost: false };
     }
     const s = step && (step.kind === 'jump' || step.kind === 'walk' || step.kind === 'spout' || step.kind === 'lift') ? nav.surfaces[step.to] : null;
@@ -377,6 +392,13 @@ export function followPath(nav, body, path, tx, near = 4) {
   // A footbridge level with the ground (physics.js `walkOn`) carries you along that ground's way:
   // on it counts as on the ground the path is walking.
   if (step && here !== step.to && here !== step.from && nav.surfaces[here]?.walkOn && nav.surfaces[step.from]?.ground) here = step.from;
+  // Come down on a ledge that goes up and down (the Crystal Cave's chandelier, in the way of a fall): no plan starts or
+  // ends there, so down through it and plan again from whatever's under it. Standing on it was where they stayed.
+  if (here >= 0 && nav.surfaces[here].lift && here !== path.goal) {
+    intent.down = true;
+    intent.jump = true;
+    return { intent, lost: false };
+  }
   if (step && here === step.to) {
     path.shift();
     return followPath(nav, body, path, tx, near);

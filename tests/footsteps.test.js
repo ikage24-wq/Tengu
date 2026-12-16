@@ -32,7 +32,8 @@ const WANT = {
   shrine: { ledges: { gatetop: 'wood', booth: 'wood', pad: 'grass', cedar: 'wood', lantern: 'wood', straw: 'grass', leaf: 'grass', eaves: 'stone' }, floor: [[200, 'stone'], [2200, 'stone'], [4000, 'stone']] },
   // (its lemon goes up and down and its cup goes across: tests/onepot.test.js)
   tea: { ledges: { step: 'stone', terrace: 'grass', summit: 'stone', board: 'wood', cube: 'stone', garnish: 'stone', spoon: 'stone' }, floor: [[200, 'stone'], [2500, 'stone']] },
-  cave: { ledges: { ledge: 'crystal', bridge: 'wood', jetty: 'wood', floe: 'crystal' } },
+  // (its chandelier goes up and down: tests/sunpipes.test.js)
+  cave: { ledges: { shelf: 'crystal', pipe: 'crystal', slab: 'crystal', dock: 'crystal' } },
   ridge: { ledges: { lintel: 'stone', hill: 'grass', tor: 'stone', peak: 'stone' }, floor: [[400, 'grass']] },
   springs: { ledges: { deck: 'wood', roof: 'stone', plank: 'wood', ledge: 'stone', top: 'snow', jetty: 'wood' } },
   peak: { ledges: { ledge: 'snow', summit: 'snow', cloud: 'cloud' }, floor: [[200, 'snow']], room: [[500, 'snow'], [1000, 'grass'], [2000, 'grass'], [2500, 'snow']] },

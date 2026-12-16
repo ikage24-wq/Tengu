@@ -1,5 +1,5 @@
 // Where everything in the painted Serpent Springs stands, read from its map (data/maps.js springs, and any layout edited
-// in Tengu Studio laid over it), like the Crystal Cave's (render/crystalcave/layout.js). Nothing here is a position of
+// in Tengu Studio laid over it), like the Crystal Cave's (render/sunpipes/layout.js). Nothing here is a position of
 // its own: the ground and the fishing pool sunk in it are the map's terrain and water; the bathhouse's floors are its
 // `deck` platforms (each names the room standing on it), its roof with the Grand Bath its `roof` platform (`basin`: the
 // bath's stretch); the plank bridge behind the falls, the cliff's ledges and the snowy top are platforms too (by

@@ -372,8 +372,8 @@ Object.assign(MAPS, {
 // `n` monsters evenly along a surface from x1 to x2 at height y, taking turns from `mobs`.
 const along = (y, x1, x2, n, ...mobs) => Array.from({ length: n }, (_, i) => ({ mob: mobs[i % mobs.length], x: Math.round(x1 + ((i + 0.5) / n) * (x2 - x1)), y }));
 
-// The tunnel to the springs leaves from Mirror Two's ledge, up the cave's east wall (its warm air the draught).
-MAPS.cave.portals.push({ id: 'springs', x: 2540, y: 1080, to: 'springs', toPortal: 'west', label: 'Serpent Springs', way: true, signed: true, wipe: ['#3c6c78', '#fff2dc'], art: { kind: 'tunnel', light: '#ffe2c0' } });
+// The tunnel to the springs leaves from its own shelf in the cave's east wall (its warm air the draught).
+MAPS.cave.portals.push({ id: 'springs', x: 3120, y: 1180, to: 'springs', toPortal: 'west', label: 'Serpent Springs', way: true, signed: true, wipe: ['#3c6c78', '#fff2dc'], art: { kind: 'geode', peek: 'springs' } });
 
 Object.assign(MAPS, {
   glade,
@@ -393,8 +393,8 @@ Object.assign(MAPS, {
 });
 
 MAPS.nightthrone = nightthrone;
-// (In the Crystal Cave its door is where Prismaris's sunbeam ends: render/crystalcave/.)
-MAPS.cave.portals.push({ id: 'nightthrone', x: 1540, y: 1900, to: 'nightthrone', toPortal: 'west', label: 'The Dark Throne', way: true, signed: true, wipe: ['#1a1440', '#fff0c0'], art: { kind: 'darkthrone', light: '#fff0c0' } });
+// (In the Crystal Cave its door is at the end of Prismaris's white pipe: render/sunpipes/.)
+MAPS.cave.portals.push({ id: 'nightthrone', x: 2120, y: 1700, to: 'nightthrone', toPortal: 'west', label: 'The Dark Throne', way: true, signed: true, wipe: ['#1a1440', '#fff0c0'], art: { kind: 'darkthrone', light: '#fff0c0' } });
 // (Who waits there, for a quest's "where to go": core/quests.js mobPlaces.)
 MAPS.nightthrone.trialBoss = 'nightking';
 

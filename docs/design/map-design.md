@@ -269,3 +269,17 @@ map to map is craft: ground that is easy to run, how to guide the eye, the fault
 - Went wrong at first: two lines of ants passing each other read as dirt. **Small things need space round each one.**
 - Went wrong at first: the dive scored nothing on a fast screen, which draws each moment twice. **Never read "hasn't moved
   since the last drawing" as "has stopped".**
+
+**Crystal Cave (2026-12-16).** He's plumbed in the sun: light as water, with a plug you can pull.
+- Worked: one button that changes the whole map, put on the way up everybody wants. **Make the big event the shortcut, so
+  nobody misses it.**
+- Worked: a second look painted under the first (glowing edges, fossils, signs, a sleeper). **If the light can go out, the
+  dark has to be worth seeing.**
+- Worked: sunlight running along the stripes of the rock. **The ground is a third of the screen: let it move too.**
+- Went wrong at first: crystals ended in mid-air after a ledge moved. **When you move a ledge, look at what it was hiding.**
+- Went wrong at first: a round piece of turf at the edge of the hole looked like a lily pad. **What grows on an edge has to
+  follow the edge.**
+- Went wrong at first: stretches of rock shaded from their own tops met in a line (again: see Fox Shrine Path). **Shade every
+  stretch from one height, and put its points on the world's own grid.**
+- Went wrong at first: party members went round in circles where a ledge pokes a few px past the one above. **Try every way
+  between any two floors, not a dozen at random: it takes seconds.**
