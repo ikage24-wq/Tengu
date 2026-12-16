@@ -273,6 +273,22 @@
       }
     }
   },
+  "springs": {
+    "at": "2026-12-16",
+    "said": "maps looking a bit ugly and clutterd; keep improving look hard please (2026-12-16: the open sky is left calm on purpose; every finding looked at)",
+    "score": 40,
+    "checks": {
+      "bare-walls": {
+        "bad": 16,
+        "warn": 10,
+        "value": 0.653
+      },
+      "tips": {
+        "bad": 46,
+        "warn": 0
+      }
+    }
+  },
   "sprout": {
     "at": "2026-12-15",
     "said": "Nice",
