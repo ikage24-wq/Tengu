@@ -180,14 +180,6 @@ const seen = { kind: null, p: 0 };
 export function lifeBeats(fx, world) {
   const lp = lifePose(world);
   const pose = lp ?? (world.pose && LIFE_POSES.has(world.pose.kind) ? { pose: world.pose.kind, progress: 1 - world.pose.t / world.pose.dur, dur: world.pose.dur } : null);
-  // A splash where the line lands, and a big one when the fish comes out.
-  const f = world.fishing;
-  if (f && seen.fishPhase !== f.phase) {
-    if (f.phase === 'wait' && seen.fishPhase === 'cast') splash(fx, f.spot.bx, f.spot.by, 0);
-    if (f.phase === 'bite') splash(fx, f.spot.bx, f.spot.by, 1);
-    if (f.phase === 'catch') splash(fx, f.spot.bx, f.spot.by, 2);
-  }
-  seen.fishPhase = f?.phase ?? null;
   if (!pose) {
     seen.kind = null;
     return;
@@ -202,12 +194,6 @@ export function lifeBeats(fx, world) {
     if (seen.p < h && p >= h) beat(fx, world, pose.pose, k);
   });
   seen.p = p;
-}
-
-function splash(fx, x, y, size) {
-  const r = Math.random;
-  addParticle(fx, { x, y, vx: 0, vy: 0, life: 0.5 + 0.2 * size, size: 2, grow: 26 + 10 * size, shape: 'flatring', color: '#ffffff' });
-  bits(fx, x, y, 3 + 3 * size, () => ({ x: x + (r() - 0.5) * 6, y, vx: (r() - 0.5) * (50 + 30 * size), vy: -60 - r() * (50 + 50 * size), g: 400, drag: 0.5, life: 0.5, size: 1 + 0.4 * size, color: r() < 0.5 ? '#ffffff' : '#bfe8ff' }));
 }
 
 // ---- Other players at their life skills (world/botlife.js) ----
@@ -236,24 +222,15 @@ export function botLifePose(bot, time) {
   return { ...(tr.from && blend < 1 ? { ...p, from: tr.from, blend } : p), find: L.find ?? null };
 }
 
-// The beats of their moves: sparks off their rock, chips off their tree, steam off the stove, a
-// splash where their line lands. `bots`: the players drawn on screen.
+// The beats of their moves: sparks off their rock, chips off their tree, steam off the
+// stove. `bots`: the players drawn on screen.
 export function botLifeBeats(fx, world, bots, time) {
   for (const bot of bots) {
     const L = bot.life;
     if (!L || L.phase === 'walk') continue;
     const body = bot.body ?? { x: bot.x, y: groundAt(world.map, bot.x), facing: bot.facing };
-    const seen = (L.seen ??= { kind: null, p: 0, phase: null });
-    if (L.kind === 'fish') {
-      const s = L.spot;
-      if (seen.phase !== L.phase) {
-        if (L.phase === 'wait') splash(fx, s.bx, s.by, 0);
-        if (L.phase === 'bite') splash(fx, s.bx, s.by, 1);
-        if (L.phase === 'catch') splash(fx, s.bx, s.by, 2);
-      }
-      seen.phase = L.phase;
-      continue;
-    }
+    const seen = (L.seen ??= { kind: null, p: 0 });
+    if (L.kind === 'fish') continue; // (their splashes are drawn with their line: render/fishing.js)
     const pose = botLifePose(bot, time);
     if (!pose) continue;
     const p = pose.progress ?? 0;

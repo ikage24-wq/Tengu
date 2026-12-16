@@ -1,23 +1,25 @@
-// Fishing and cooking in the world (world/fishing.js): each fishing spot's ripples and little
-// sign (an ice hole up on the peak, a pool of stars at Starfall), the rod in your hands with its
-// line curving down to the bobber, the bobber bobbing, then dipping with a "!" when a fish bites,
-// and the catch leaping out in a sparkle. Plus the "▲ Fish" and "▲ Cook" hints.
+// Fishing and cooking in the world (world/fishing.js): each fishing spot's ripples and little sign (an ice hole up on the
+// peak), the line from the rod in your hands (render/hero.js draws it) down to the float, sagging while you wait and
+// pulled straight by a fish, the float riding the water, dabbed at by a nibble and dragged under by a bite, the splash of
+// it all, and the catch heaved out and swinging from the rod. Plus the "▲ Fish" and "▲ Cook" hints. The paintings are in
+// render/fishingkit/ (tackle, water, fish, the big-fish meter) and fishingart.js (the sign).
 
 import { unmirrored } from './unmirrored.js';
 import { SPOTS } from '../data/fishing.js';
-import { itemIcon } from './icons.js';
-import { blit } from './pixel.js';
 import { text, box, COLORS } from '../ui/kit.js';
 import { spotHere } from '../world/fishing.js';
 import { groundAt } from '../world/physics.js';
-import { art, place } from './scenery.js';
-import { ramp } from './propkit.js';
-import { R, E, T, F } from './pixel.js';
 import { rodTip } from './life.js';
 import { phase } from './phase.js';
 import { drawFishSign, drawFishReeds, drawFishPad } from './fishingart.js';
+import { drawFloat, floatTop, drawLine, drawIceHole } from './fishingkit/tackle.js';
+import { ring, splash, drop, surfaceAt, waterOf, toneOf } from './fishingkit/water.js';
+import { drawCaught, fishLength } from './fishingkit/fish.js';
+import { drawMeter } from './fishingkit/meter.js';
 
-const TAU = Math.PI * 2;
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const ease = (v) => { const u = clamp01(v); return u * u * (3 - 2 * u); };
+const beat = (v) => ((v % 1) + 1) % 1;
 
 function hint(ctx, x, y, label) {
   ctx.font = '800 8px Nunito, "Trebuchet MS", "Segoe UI", system-ui, sans-serif';
@@ -29,27 +31,18 @@ function hint(ctx, x, y, label) {
 
 // Behind everyone: the spots.
 export function drawSpots(ctx, world, cam, time) {
+  waterOf(world.map);
   for (const s of SPOTS[world.map.id] ?? []) {
     const x = s.bx - cam.x;
     const y = s.by - cam.y;
     if (x < -60 || x > 700) continue;
-    ctx.save();
-    if (s.ice) {
-      // A round hole cut in the snow, deep blue water in it, a rim of packed snow and ice chips.
-      place(ctx, iceHoleArt(), x, y + 8);
-      ctx.globalAlpha = 0.5 + 0.5 * Math.sin(time * 1.7 + s.bx * 0.02);
-      place(ctx, glintArt('#e8f4ff'), x - 6, y + 2);
-    } else if (s.sky && !world.map.look?.painted) {
-      // A little pool of night sky in the cloud, its stars twinkling each on its own beat (a painted map paints its own:
-      // Starfall Heights' in render/starfall/).
-      place(ctx, skyPoolArt(), x, y + 9);
-      for (let k = 0; k < 5; k++) {
-        ctx.globalAlpha = Math.max(0, Math.sin(time * 2.2 + k * 1.7 + s.bx * 0.01));
-        place(ctx, glintArt(k % 2 ? '#ffe680' : '#ffffff'), x - 14 + k * 7, y + 3 + ((k * 3) % 4));
-      }
-    }
-    ctx.globalAlpha = 1;
-    ctx.restore();
+    const tone = toneOf(s);
+    // (a round hole cut in the snow; a pool of sky is painted by its own map)
+    if (s.ice) drawIceHole(ctx, x, y + 1);
+    const rings = (wx, n, speed, off) => {
+      const at = surfaceAt(wx, s.by, time);
+      for (let k = 0; k < n; k++) ring(ctx, wx - cam.x, at.y - cam.y + 1, beat(time * speed + k / n + off), s.ice ? 0.6 : 0.8, tone, at.skin);
+    };
     // Rings spreading on the water now and then (fish about), and a lily pad bobbing on them,
     // each on the spot's own beat.
     const seed = s.bx * 0.013;
@@ -58,12 +51,12 @@ export function drawSpots(ctx, world, cam, time) {
       // A stretch of water: fish rising all along it, and a sign at each end.
       if (!s.fixed) for (let k = 0; k < 4; k++) {
         const wx = s.span[0] + (s.span[1] - s.span[0]) * ((k + 0.5) / 4) + s.face * Math.abs(s.bx - s.x);
-        ripple(ctx, wx - cam.x, y + 1, (((time * 0.35 + k * 0.27 + seed) % 1) + 1) % 1, 0.8);
-      } else if (!mine) for (let k = 0; k < 2; k++) ripple(ctx, x + (k ? 9 : -7), y + 1, (((time * 0.4 + k * 0.5 + seed) % 1) + 1) % 1, 0.8);
+        rings(wx, 1, 0.35, k * 0.27 + seed);
+      } else if (!mine) rings(s.bx, 2, 0.4, seed);
       for (const end of s.span) if (Math.abs(end - cam.x - 320) < 400) drawFishSign(ctx, 'water', end - cam.x, s.y - cam.y, time);
       continue;
     }
-    if (!mine) for (let k = 0; k < 2; k++) ripple(ctx, x + (k ? 9 : -7), y + 1, (((time * 0.4 + k * 0.5 + seed) % 1) + 1) % 1, 0.8);
+    if (!mine) rings(s.bx, 2, 0.4, seed);
     // (A lily pad only on a lily pond.)
     const wk = (world.map.water ?? []).find((w) => s.bx >= w.x1 && s.bx <= w.x2)?.kind;
     if (wk === 'pond') drawFishPad(ctx, x - s.face * 16, y + 1 + Math.sin(time * 1.3 + seed) * 0.6);
@@ -77,80 +70,96 @@ export function drawSpots(ctx, world, cam, time) {
   }
 }
 
-function iceHoleArt() {
-  return art('fish|icehole', 50, 14, () => {
-    const snow = ramp('#eef4ff', 0.6);
-    const water = ramp('#5a86d0');
-    return [
-      E(25, 7, 23, 6, snow.base), F(E(25, 5.6, 21, 4, snow.hi)),
-      E(25, 7.4, 16, 4, water.deep), F(E(25, 8, 14.6, 3.2, water.base)), F(E(21, 7.4, 7, 1, water.hi)),
-      F(T([[6, 4], [9, 2.6], [10, 4.6]], '#ffffff')), F(T([[40, 3.6], [43, 2.4], [43.4, 4.4]], '#ffffff')),
-    ];
-  });
-}
-function skyPoolArt() {
-  return art('fish|skypool', 56, 16, () => {
-    const cloud = ramp('#ece6fb', 0.6);
-    const night = ramp('#3a2e80');
-    return [
-      E(28, 8, 27, 7, cloud.base), E(8, 6, 8, 5, cloud.base), E(48, 6, 8, 5, cloud.base), F(E(24, 5, 18, 3, '#ffffff')),
-      E(28, 8.4, 20, 5, night.deep), F(E(28, 9, 18.6, 4.2, night.base)), F(E(23, 8.4, 8, 1.2, night.hi)),
-    ];
-  });
-}
-function glintArt(c) {
-  return art(`fish|glint|${c}`, 7, 7, () => [F(T([[3.5, 0.4], [4.1, 2.9], [6.6, 3.5], [4.1, 4.1], [3.5, 6.6], [2.9, 4.1], [0.4, 3.5], [2.9, 2.9]], c)), F(E(3.5, 3.5, 0.7, 0.7, '#ffffff'))], false);
-}
-
-// The float: a round cork, cherry red over white, with a little antenna; it rides the ripples.
-function floatArt() {
-  return art('fish|float', 8, 10, () => {
-    const red = ramp('#ff6b8a');
-    const white = ramp('#fff8fb', 0.6);
-    return [
-      R(3.6, 0.4, 0.8, 3.4, '#ffd36a'),
-      E(4, 6, 3, 3, white.base), F(E(4.6, 6.8, 2, 2, white.sh)),
-      T([[1, 6], [1.4, 4.4], [2.6, 3.3], [4, 3], [5.4, 3.3], [6.6, 4.4], [7, 6]], red.base), F(T([[4.6, 3.1], [5.4, 3.3], [6.6, 4.4], [7, 6], [5.2, 6]], red.sh)),
-      F(E(2.6, 4.6, 0.8, 0.6, '#ffffff')),
-    ];
-  }, false);
-}
-
-// Cel rings spreading on the water: a lit front edge and a fainter back, `u` 0-1 through its life.
-function ripple(ctx, x, y, u, size = 1) {
-  const rx = (3 + u * 13) * size;
-  const ry = (1 + u * 3) * size;
+// One person's tackle out on the water: the line, the float and the splashes, `t` seconds into a phase. `o`: the rod's
+// tip, the float's place (bx, by on screen; wx, wby in the world), which way they face, the nibbles of the wait.
+function drawTackle(ctx, ph, t, o, cam, time) {
+  const { tip, dir, seed, tone } = o;
+  const at = surfaceAt(o.wx, o.wby, time);
+  const bx = o.wx - cam.x;
+  const sy = at.y - cam.y;
+  // where it dangles, just under the rod's tip
+  const rest = [tip[0] + Math.sin(time * 3.1) * 0.8, tip[1] + 13];
+  let x = bx;
+  let y = sy + Math.sin(time * 2.4 + seed) * (at.skin ? 0.4 : 0.8);
+  let lean = Math.sin(time * 1.7 + seed) * 0.07;
+  let slack = 11 + Math.sin(time * 1.1 + seed) * 1.6;
+  let floor = sy + 1;
+  if (ph === 'cast') {
+    // It swings with the rod, then flies out on an arc as the rod whips forward, the line looping out behind it.
+    const u = clamp01((t - 0.22) / 0.28);
+    const f = u * (2 - u) * 0.35 + u * 0.65;
+    x = rest[0] + (bx - rest[0]) * f;
+    y = rest[1] + (sy - rest[1]) * f - Math.sin(u * Math.PI) * 20;
+    lean = -dir * (u > 0 ? 1.1 * Math.sin(u * Math.PI) : 0.5 * ease(t / 0.2));
+    slack = 10 * Math.sin(u * Math.PI);
+    floor = 1e9;
+  } else if (ph === 'wait') {
+    // Down with a plop, under and up again; the line settles from a loose loop into its sag.
+    y += 5 * Math.sin(t * 11) * Math.exp(-t * 5);
+    slack = slack + (3 - slack) * Math.exp(-t * 2.6);
+    for (const n of o.nibbles ?? []) {
+      // A nibble: two soft dabs, the line twitching tight with each.
+      const w = (t - n + 0.1) / 0.6;
+      if (w <= 0 || w >= 1) continue;
+      const dab = Math.sin(w * Math.PI * 2) ** 2 * (w < 0.5 ? 0.75 : 1);
+      y += 3 * dab;
+      lean += dir * 0.22 * dab;
+      slack *= 1 - 0.6 * dab;
+      ring(ctx, bx, sy + 0.5, w, 0.8, tone, at.skin);
+    }
+    splash(ctx, bx, sy, t, 0, tone, seed, at.skin);
+  } else if (ph === 'bite') {
+    // Dragged under and tugged about, the line pulled straight.
+    const on = ease(t / 0.14);
+    const tug = Math.sin(time * 15);
+    x += dir * on * (2 + 2.4 * Math.sin(time * 7));
+    y += on * (6.2 + 1.8 * tug);
+    lean = dir * on * (0.32 + 0.14 * tug);
+    slack *= 1 - on;
+    floor = sy + 8;
+    splash(ctx, bx, sy, t, 1, tone, seed, at.skin);
+    // (a few drops flung up with every tug)
+    const p = beat(time * 2.4);
+    for (let k = 0; k < 3; k++) drop(ctx, x + (k - 1) * 4, sy, p / 2.4 - k * 0.04, (k - 1) * 24, -54 - k * 8, 0.62, tone);
+  } else {
+    // Gone: the float bobs up, the line falls slack, and it comes back up to the rod.
+    const up = ease((t - 0.3) / 0.5);
+    if (ph === 'catch') splash(ctx, bx, sy, t, 1, tone, seed, at.skin);
+    y -= 5 * Math.sin(Math.min(1, t / 0.3) * Math.PI) * (1 - up);
+    x += (rest[0] - x) * up;
+    y += (rest[1] - y) * up - Math.sin(up * Math.PI) * 8;
+    lean += dir * 0.9 * Math.sin(up * Math.PI);
+    slack = (3 + 13 * ease(t / 0.25)) * (1 - up);
+    floor = up > 0 ? 1e9 : floor;
+    if (up > 0 && up < 1) {
+      splash(ctx, bx, sy, t - 0.3, 0, tone, seed, at.skin);
+      for (let k = 0; k < 2; k++) drop(ctx, x, y + 5, beat(t * 3 + k * 0.5) / 3, 0, -1, 0.5, tone);
+    }
+  }
+  if (ph === 'wait' || ph === 'bite') for (let k = 0; k < 2; k++) ring(ctx, bx, sy + 0.5, beat(time * 0.5 + k * 0.5 + seed), ph === 'bite' ? 1.35 : 0.9, tone, at.skin);
+  drawLine(ctx, tip, ...floatTop(x, y, lean, 0.9), slack, floor);
+  // (on water with no skin of its own the part of the float that's under shows faintly through it)
+  const afloat = !at.skin && (ph === 'wait' || ph === 'bite' || (ph !== 'cast' && t < 0.3));
+  if (!afloat) return drawFloat(ctx, x, y, lean, 0.9);
+  aboveWater(ctx, x, sy + 0.8, () => drawFloat(ctx, x, y, lean, 0.9));
   ctx.save();
-  ctx.globalAlpha = (1 - u) ** 1.3 * 0.85;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.2 * (1 - u * 0.6);
   ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, 0, 0.1 * Math.PI, 0.9 * Math.PI);
-  ctx.stroke();
-  ctx.globalAlpha *= 0.5;
-  ctx.strokeStyle = '#d8f2ff';
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, 0, 1.1 * Math.PI, 1.9 * Math.PI);
-  ctx.stroke();
+  ctx.rect(x - 20, sy + 0.8, 40, 30);
+  ctx.clip();
+  ctx.globalAlpha *= 0.42;
+  drawFloat(ctx, x, y, lean, 0.9);
   ctx.restore();
 }
 
-// The line from the rod's tip down to (bx, by): it sags while slack, pulls straight when taut.
-function line(ctx, tip, bx, by, slack) {
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-  ctx.lineWidth = 0.7;
-  ctx.beginPath();
-  ctx.moveTo(tip[0], tip[1]);
-  ctx.quadraticCurveTo((tip[0] + bx) / 2, Math.max(tip[1], by) + slack, bx, by);
-  ctx.stroke();
-  ctx.restore();
+// The rod's tip where it was drawn this frame, or near their hand.
+function tipOn(ctx, at, hx, hy, dir) {
+  if (!at) return [hx + dir * 30, hy - 40];
+  const p = ctx.getTransform().inverse().transformPoint(at);
+  return [p.x, p.y];
 }
 
-// In front of the hero: the line while fishing (the rod is in her hands, render/hero.js), the float
-// riding the water, dipping at a nibble and pulled under at a bite, the catch fought at the surface
-// and then swinging on the line under the raised rod; and the hints.
+// In front of the hero: the line while fishing, the float riding the water, the catch fought at the surface and then
+// swinging on the line under the raised rod; and the hints.
 export function drawFishing(ctx, world, cam, time, hx, hy) {
   const f = world.fishing;
   const b = world.body;
@@ -160,157 +169,137 @@ export function drawFishing(ctx, world, cam, time, hx, hy) {
     if (st != null && Math.abs(st - b.x) < 30 && Math.abs(groundAt(world.map, st) - b.y) < 6) hint(ctx, st - cam.x, groundAt(world.map, st) - cam.y - 78, '▲ Cook');
     return;
   }
+  waterOf(world.map);
   const dir = f.spot.face;
-  // Where the hero drew the rod's tip this frame (or near her hand if she wasn't drawn).
-  const at = rodTip();
-  let tip = [hx + dir * 30, hy - 40];
-  if (at) {
-    const p = ctx.getTransform().inverse().transformPoint(at);
-    tip = [p.x, p.y];
+  const o = { tip: tipOn(ctx, rodTip(), hx, hy, dir), dir, seed: f.spot.bx * 0.013, tone: toneOf(f.spot), wx: f.spot.bx, wby: f.spot.by, nibbles: f.nibbles };
+  if (f.phase === 'catch' && world.fishCaught) return drawCatch(ctx, world.fishCaught.fish, f.t, o, cam, time);
+  if (f.phase === 'reel') return drawReel(ctx, f, o, cam, hx, hy, time);
+  drawTackle(ctx, f.phase, f.t, o, cam, time);
+  if (f.phase === 'wait') {
+    unmirrored(hx - 70, hy - 75, 140, 13);
+    text(ctx, 'Wait for the bite... (Z to hook)', hx, hy - 66, { size: 7, bold: true, align: 'center', color: '#ffffff', outline: 'rgba(58,45,79,0.7)' });
   }
-  const bx0 = f.spot.bx - cam.x;
-  const by0 = f.spot.by - cam.y;
-  const seed = f.spot.bx * 0.013;
-  let bx = bx0;
-  let by = by0 - 1 + Math.sin(time * 2.4 + seed) * 0.8;
-  let show = true;
-  if (f.phase === 'cast') {
-    // The float flies out on an arc from the tip once the rod whips forward, and lands.
-    const u = Math.max(0, Math.min(1, (f.t - 0.22) / 0.28));
-    show = f.t > 0.2;
-    bx = tip[0] + (bx0 - tip[0]) * u;
-    by = tip[1] + (by0 - tip[1]) * u - Math.sin(u * Math.PI) * 26;
-  } else if (f.phase === 'wait') {
-    const nib = f.nibbles?.find((n) => Math.abs(f.t - n) < 0.2);
-    if (nib != null) by += 2.2 * Math.sin(((f.t - nib + 0.2) / 0.4) * Math.PI);
-  } else if (f.phase === 'bite') by += 4 + Math.sin(time * 30) * 1.4;
-  if (f.phase !== 'cast') {
-    for (let k = 0; k < 2; k++) ripple(ctx, bx0, by0 + 1, (((time * 0.5 + k * 0.5 + seed) % 1) + 1) % 1, f.phase === 'bite' ? 1.4 : 1);
-  }
-  if (f.phase === 'catch' && world.fishCaught) {
-    // A tug of war at the surface, the heave, then the fish swinging on the line under the tip.
-    const t = f.t / 1.4;
-    const icon = itemIcon(world.fishCaught.fish.id);
-    let fx;
-    let fy;
-    let rot;
-    if (t < 0.42) {
-      fx = bx0 + Math.sin(time * 22) * 3;
-      fy = by0 - 1 - Math.abs(Math.sin(time * 9)) * 3;
-      rot = Math.sin(time * 18) * 0.6;
-      ripple(ctx, bx0, by0 + 1, (time * 2.5) % 1, 1.2);
-      line(ctx, tip, fx, fy, 0);
-    } else {
-      const u = Math.max(0, Math.min(1, (t - 0.42) / 0.16));
-      const hang = [tip[0], tip[1] + 14];
-      const sw = u >= 1 ? Math.sin((t - 0.58) * 14) * Math.exp(-(t - 0.58) * 3) * 0.6 : 0;
-      fx = bx0 + (hang[0] - bx0) * u + Math.sin(sw) * 14;
-      fy = by0 + (hang[1] - by0) * u - Math.sin(u * Math.PI) * 26 + (1 - Math.cos(sw)) * 14;
-      rot = u < 1 ? -dir * 2.4 * u : (Math.PI / 2) * -dir + Math.sin(time * 16) * 0.25;
-      line(ctx, tip, fx, fy - 4, 0);
-      if (u < 1) {
-        for (let k = 0; k < 4; k++) {
-          ctx.globalAlpha = 1 - u;
-          ctx.fillStyle = k % 2 ? '#ffffff' : '#bfe8ff';
-          ctx.fillRect(fx + Math.cos(k * 1.6) * 6 * u, fy + 4 + k * 2 * u, 1.6, 1.6);
-          ctx.globalAlpha = 1;
-        }
-      }
-    }
-    ctx.save();
-    ctx.translate(fx, fy);
-    ctx.rotate(rot);
-    blit(ctx, icon, -9, -9, { scale: 1.1 });
-    ctx.restore();
-    return;
-  }
-  if (f.phase === 'reel') {
-    drawReel(ctx, f, tip, bx0, by0, hx, hy, time);
-    return;
-  }
-  if (show) {
-    line(ctx, tip, bx, by - 3, f.phase === 'bite' ? 0 : f.phase === 'miss' ? 22 : 12);
-    place(ctx, floatArt(), bx, by + 3);
-  }
-  if (f.phase === 'bite') {
-    // Splash lines kicking up round the float as it's dragged under.
-    ctx.save();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1;
-    for (let k = 0; k < 3; k++) {
-      const a = -Math.PI / 2 + (k - 1) * 0.6;
-      const r0 = 7 + ((time * 20) % 3);
-      ctx.beginPath();
-      ctx.moveTo(bx0 + Math.cos(a) * r0, by0 - 2 + Math.sin(a) * r0 * 0.7);
-      ctx.lineTo(bx0 + Math.cos(a) * (r0 + 4), by0 - 2 + Math.sin(a) * (r0 + 4) * 0.7);
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-  if (f.phase === 'wait') unmirrored(hx - 70, hy - 75, 140, 13);
-  if (f.phase === 'wait') text(ctx, 'Wait for the bite... (Z to hook)', hx, hy - 66, { size: 7, bold: true, align: 'center', color: '#ffffff', outline: 'rgba(58,45,79,0.7)' });
 }
 
-// A friend fishing (online): their rod, line and bobber, and a "!" when they've got a bite.
+// Only what's out of the water shows of a fish still in it.
+function aboveWater(ctx, x, y, draw) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x - 60, y - 90, 120, 90);
+  ctx.clip();
+  draw();
+  ctx.restore();
+}
+function shadowUnder(ctx, x, y, long, a) {
+  ctx.save();
+  ctx.globalAlpha *= a;
+  ctx.fillStyle = '#4c78a4';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 3.4, long, 2.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// The catch (1.4 s): a tug of war at the surface, the heave that lifts it clear on an arc, and then it hangs from the
+// line by its mouth, swinging and settling, its tail still going.
+const WAR = 0.59;
+const HEAVE = 0.24;
+function drawCatch(ctx, fish, t, o, cam, time) {
+  const { tip, dir, seed, tone } = o;
+  const at = surfaceAt(o.wx, o.wby, time);
+  const bx = o.wx - cam.x;
+  const sy = at.y - cam.y;
+  const len = fishLength(fish);
+  const u = clamp01((t - WAR) / HEAVE);
+  const k = u * u * (3 - 2 * u);
+  // the fight: its head out of the water, pulling this way and that
+  const in0 = ease(t / 0.1);
+  const pull = Math.sin(time * 13);
+  const mx = bx + pull * 4 * (1 - k);
+  const my = sy - len * (0.42 + 0.14 * Math.sin(time * 9)) * in0;
+  // the hang: a pendulum on a short line, settling
+  const s = Math.max(0, t - WAR - HEAVE);
+  const swing = u >= 1 ? -dir * 0.5 * Math.sin(s * 10.5) * Math.exp(-s * 3.4) : 0;
+  const drop0 = 9;
+  const hang = [tip[0] + dir * 5 - Math.sin(swing) * drop0, tip[1] + Math.cos(swing) * drop0];
+  const x = mx + (hang[0] - mx) * k;
+  const y = my + (hang[1] - my) * k - Math.sin(u * Math.PI) * 16;
+  const a = -dir * (0.5 + 0.2 * pull) * (1 - k) - dir * 0.75 * Math.sin(u * Math.PI) + swing * 1.25;
+  const calm = Math.exp(-s * 2.2);
+  const wag = u < 1 ? 0.3 * Math.sin(time * 19) : (0.07 + 0.2 * calm) * Math.sin(time * 12);
+  splash(ctx, bx, sy, t, 1, tone, seed, at.skin);
+  if (t < WAR) {
+    shadowUnder(ctx, bx - dir * 3, sy, len * 0.42, 0.22 * in0);
+    const p = beat(time * 2.2);
+    for (let q = 0; q < 3; q++) drop(ctx, mx + (q - 1) * 6, sy, p / 2.2 - q * 0.05, (q - 1) * 30, -60 - q * 10, 0.7, tone);
+  }
+  if (t < WAR + 0.2) for (let q = 0; q < 2; q++) ring(ctx, bx, sy + 0.5, beat(time * 1.3 + q * 0.5), 1.35, tone, at.skin);
+  splash(ctx, bx, sy, t - WAR, 2, tone, seed + 5, at.skin);
+  drawLine(ctx, tip, x, y, u > 0 && u < 1 ? 5 * Math.sin(u * Math.PI) : 0);
+  const draw = () => drawCaught(ctx, fish, x, y, a, wag);
+  if (u < 0.6) aboveWater(ctx, x, sy + 0.8, draw);
+  else draw();
+  // water running off its tail
+  if (u > 0.3) for (let q = 0; q < 2; q++) if (s + q * 0.2 < 0.5) drop(ctx, x - Math.sin(a) * len * 0.8 + (q - 0.5) * 3, y + Math.cos(a) * len * 0.8, beat(time * 2.6 + q * 0.5) / 2.6, 0, -1, 0.55, tone);
+}
+
+// A friend fishing (online), or an adventurer: their line and float, landing, dipping and coming back as yours does.
+// (Only the phase comes over, so when it began is noted here, by where they stand.)
+const friends = new Map();
 export function drawFriendFishing(ctx, f, hx, hy, cam, time, at = null) {
   // (The rod is in their hands, drawn with them in the same fishing poses as yours; `at` is
   // where its tip was drawn, render/life.js friendFishPose.)
-  const dir = f.face;
-  let tip = [hx + dir * 30, hy - 40];
-  if (at) {
-    const p = ctx.getTransform().inverse().transformPoint(at);
-    tip = [p.x, p.y];
+  const key = `${f.bx}|${Math.round(hx + cam.x)}`;
+  let m = friends.get(key);
+  if (!m || m.phase !== f.phase || time < m.since || time - m.seen > 1) {
+    if (friends.size > 60) friends.clear();
+    // (someone already at it when they come into view isn't just landing their line)
+    friends.set(key, (m = { phase: f.phase, since: m && time - m.seen <= 1 ? time : time - 5, seen: time }));
   }
-  const bx = f.bx - cam.x;
-  const by = f.by - cam.y - 1 + (f.phase === 'bite' ? 4 + Math.sin(time * 30) * 1.4 : Math.sin(time * 2.4 + f.bx * 0.013) * 0.8);
-  if (f.phase === 'cast' || f.phase === 'catch') return;
-  for (let k = 0; k < 2; k++) ripple(ctx, f.bx - cam.x, f.by - cam.y + 1, (((time * 0.5 + k * 0.5 + f.bx * 0.013) % 1) + 1) % 1, f.phase === 'bite' ? 1.4 : 1);
-  line(ctx, tip, bx, by - 3, f.phase === 'bite' ? 0 : 12);
-  place(ctx, floatArt(), bx, by + 3);
+  m.seen = time;
+  const t = time - m.since;
+  if (t > 0.9 && (f.phase === 'catch' || f.phase === 'miss')) return;
+  const spot = { tip: tipOn(ctx, at, hx, hy, f.face), dir: f.face, seed: f.bx * 0.013, tone: 'water', wx: f.bx, wby: f.by };
+  drawTackle(ctx, f.phase, t, spot, cam, time);
 }
 
-// A big one on the line (world/fishing.js reel): the line taut to a splash where it thrashes, the
-// fish's back breaking the water now and then; over the hero, the tug of war: how much line you've
-// won back (the fish swims toward the boat end as you win) and how tight the line is (red near
-// the snap), with what to do now.
-function drawReel(ctx, f, tip, bx0, by0, hx, hy, time) {
+// A big one on the line (world/fishing.js reel): its shadow pulling to and fro under the water, its head breaking the
+// surface now and then, the line as tight as the fight is; and over the hero the tug of war itself (fishingkit/meter.js),
+// with what to do now.
+const fights = new WeakMap();
+function drawReel(ctx, f, o, cam, hx, hy, time) {
   const r = f.reel;
+  const { tip, dir, tone } = o;
   const run = r.run > 0;
-  const fx = bx0 + Math.sin(phase(r, 'reel:shake', time, run ? 14 : 5)) * (run ? 10 : 4) - (r.got - 0.5) * 10 * f.spot.face;
-  const fy = by0 + 2;
-  for (let k = 0; k < 3; k++) ripple(ctx, fx, fy, (phase(r, 'reel:ripple', time, run ? 3 : 1.5) + k / 3) % 1, run ? 1.6 : 1.2);
-  if (Math.sin(time * 3) > 0.6) {
-    ctx.fillStyle = f.fish.color;
-    ctx.beginPath();
-    ctx.ellipse(fx, fy - 2, 10, 3.5, 0, Math.PI, 0);
-    ctx.fill();
+  const at = surfaceAt(o.wx, o.wby, time);
+  const sy = at.y - cam.y;
+  // (how wild it is eases up and down with each run, so nothing jumps when one starts)
+  let m = fights.get(r);
+  if (!m) fights.set(r, (m = { t: time, wild: 0, tight: r.tension }));
+  const dt = Math.max(0, Math.min(0.1, time - m.t));
+  m.t = time;
+  m.wild += ((run ? 1 : 0) - m.wild) * (1 - Math.exp(-dt * 7));
+  m.tight += (r.tension - m.tight) * (1 - Math.exp(-dt * 12));
+  const len = fishLength(f.fish);
+  const x = o.wx - cam.x + Math.sin(phase(r, 'reel:shake', time, run ? 6 : 2.6)) * (4 + 7 * m.wild) - (r.got - 0.5) * 10 * dir;
+  const rise = ease(Math.sin(phase(r, 'reel:breach', time, run ? 4.4 : 2.4)) * 0.9 + 0.4);
+  shadowUnder(ctx, x, sy, len * 0.5, 0.26);
+  for (let k = 0; k < 3; k++) ring(ctx, x, sy + 0.5, beat(phase(r, 'reel:ripple', time, run ? 1.7 : 0.9) + k / 3), 1.15 + 0.35 * m.wild, tone, at.skin);
+  const y = sy + 2 - len * 0.62 * rise;
+  drawLine(ctx, tip, x, Math.min(y, sy + 1), 7 * (1 - Math.min(1, m.tight * 1.8)) * (1 - m.wild), sy + 1);
+  if (rise > 0.02) {
+    const pull = Math.sin(phase(r, 'reel:pull', time, 11));
+    aboveWater(ctx, x, sy + 0.8, () => drawCaught(ctx, f.fish, x, y, -dir * (0.55 + 0.16 * pull), 0.22 * pull));
   }
-  ctx.fillStyle = '#ffffff';
-  for (let k = 0; k < (run ? 6 : 3); k++) ctx.fillRect(fx + Math.cos(time * 9 + k * 2) * 9, fy - 4 - Math.abs(Math.sin(time * 7 + k)) * 8, 1.6, 1.6);
-  line(ctx, tip, fx, fy - 2, 0);
-  // The meter.
-  const W = 70;
-  const x = hx - W / 2;
-  const y = hy - 92;
-  ctx.fillStyle = 'rgba(58,45,79,0.75)';
-  ctx.fillRect(x - 3, y - 3, W + 6, 22);
-  // Line won back: a track with the fish on it, swimming toward the rod as you win.
-  ctx.fillStyle = '#4fc0c8';
-  ctx.fillRect(x, y, W, 6);
-  ctx.fillStyle = '#9fe8b0';
-  ctx.fillRect(x, y, W * Math.max(0, Math.min(1, r.got)), 6);
-  ctx.fillStyle = f.fish.color;
-  ctx.beginPath();
-  ctx.ellipse(x + W * Math.max(0, Math.min(1, r.got)), y + 3, 4, 2.4, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // Tension: green, then gold, then red; it shakes when it's near the snap.
-  const t = r.tension;
-  const shake = t > 0.8 ? Math.sin(time * 60) * 1.2 : 0;
-  ctx.fillStyle = '#5a4a6a';
-  ctx.fillRect(x + shake, y + 9, W, 5);
-  ctx.fillStyle = t > 0.8 ? '#ff5a6a' : t > 0.55 ? '#ffd36b' : '#8fe0a0';
-  ctx.fillRect(x + shake, y + 9, W * t, 5);
+  const p = phase(r, 'reel:drops', time, run ? 2.6 : 1.7);
+  for (let k = 0; k < 4; k++) {
+    const u = beat(p + k * 0.27);
+    const side = (k - 1.5) / 1.5;
+    drop(ctx, x + side * 7, sy, u * 0.42, side * 30, -(44 + 26 * m.wild + (k % 2) * 12), 0.6 + 0.12 * m.wild, tone);
+  }
+  const top = hy - 96;
+  drawMeter(ctx, hx, top, f.fish, r.got, m.tight, phase(r, 'reel:swim', time, run ? 9 : 5), phase(r, 'reel:turn', time, r.holding ? 9 : run ? -14 : -1));
   const say = run && r.holding ? "It's running! Let go!" : run ? 'Wait it out...' : r.holding ? 'Reeling...' : 'Hold Z to reel!';
-  unmirrored(hx - 70, y - 15, 140, 13);
-  text(ctx, say, hx, y - 6, { size: 7, bold: true, align: 'center', color: run ? '#ffd36b' : '#ffffff', outline: 'rgba(58,45,79,0.8)' });
+  unmirrored(hx - 70, top - 16, 140, 13);
+  text(ctx, say, hx, top - 7, { size: 7, bold: true, align: 'center', color: run ? '#ffd36b' : '#ffffff', outline: 'rgba(58,45,79,0.8)' });
 }

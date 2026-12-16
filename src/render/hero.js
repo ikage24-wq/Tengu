@@ -30,6 +30,7 @@ import { weaponShapes, weaponFrames } from './weapons.js';
 import { drawWeaponAura, auraFor, partMotion } from './weapon-fx.js';
 import { bombBall } from './archer-fx.js';
 import { toolShapes } from './tools.js';
+import { drawRod } from './fishingkit/tackle.js';
 import { drawElementAura, ELEMENTS } from './elements.js';
 import { walkPhase, walkBob, strideAt } from './animator.js';
 import { drawJobAura, AURA_JOBS } from './aura.js';
@@ -2856,6 +2857,8 @@ export function weaponSprite(w, time, unstrung = false) {
 function toolSprite(kind) {
   const def = toolShapes(kind);
   if (!def) return null;
+  // (The fishing rod is painted, like the maps it's used on: fishingkit/tackle.js.)
+  if (def.mid) return { canvas: null, painted: def.mid, cw: def.w + 2, ch: def.h + 2, grip: def.grip, blade: def.blade, live: null, anchors: def.anchors, tool: kind, size: def.size };
   const s = sprite(`tool|${kind}`, () => ({ w: def.w, h: def.h, shapes: def.shapes, res: RES, soft: 'cel', crisp: true, ink: 'dark' }));
   return { ...s, ...logical(s), grip: def.grip, blade: def.blade, live: null, anchors: def.anchors, tool: kind, size: def.size };
 }
@@ -4430,7 +4433,12 @@ function paintHero(ctx, look, gear, x, y, state, anim, mv) {
     const paint = (ox, oy, w, h) => ctx.drawImage(wpn.canvas, ox, oy, w, h);
     if (toolKind) {
       const ts = ws * wpn.size;
-      paint(-(wpn.grip[0] + 1) * ts, -(wpn.grip[1] + 1) * ts, wpn.cw * ts, wpn.ch * ts);
+      if (wpn.painted) {
+        ctx.save();
+        ctx.scale(ts, ts);
+        drawRod(ctx, toolKind, wpn.painted);
+        ctx.restore();
+      } else paint(-(wpn.grip[0] + 1) * ts, -(wpn.grip[1] + 1) * ts, wpn.cw * ts, wpn.ch * ts);
       // Where the rod's tip is on the canvas, for the fishing line (render/fishing.js).
       if (state.onTool && wpn.anchors?.tip) {
         const m = ctx.getTransform();
