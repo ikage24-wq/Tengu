@@ -1,11 +1,15 @@
 // What the Tanuki Tea Terraces are painted with: a tea set's colours. White china with cobalt on it, the greens of fresh
-// leaves, every colour tea comes in, black iron, bamboo, red clay. Its words are laid out in tea leaves.
-import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp, drawPlanted } from '../bossart/kit.js';
+// leaves, every colour tea comes in, black iron, bamboo, red clay. Every outline is its own thing's deeper colour (kit.js OWN).
+// Its words are painted on the way a cup is: wet cobalt, pooled dark where the brush was set down and lifted (`word`).
+import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp, drawPlanted, OWN, ownLine } from '../bossart/kit.js';
 import { hash, rect, soft, both, at, glow } from '../harbor/paint.js';
-import { LETTERS } from '../duskbell/paint.js';
+import { BONES } from '../nibletters.js';
 
 export { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp, hash, rect, soft, both, at, glow };
-export const INK = '#23304a';
+// small strokes and strings: a soft slate blue
+export const INK = '#566690';
+export const edge = ownLine;
+const GLAZE = '#8297ba'; // the line round white china
 // [glint, lit, body, shade, deep, dark]
 export const CHINA = ['#ffffff', '#fbfdf8', '#e9f1ee', '#c3d6de', '#8fabc2', '#4f6c90'];
 export const COBALT = ['#d4e4ff', '#86aaea', '#416cc6', '#2c4c9e', '#233872', '#1a264e'];
@@ -24,7 +28,7 @@ export const GOLD = ['#fffcd8', '#ffea9a', '#f5c654', '#cf9038', '#8e5830', '#54
 export const WOOD = ['#f2d8a8', '#d2a878', '#a87a56', '#7e5644', '#593c38', '#39272c'];
 export const KNIT = ['#ffe0c8', '#ff9a7c', '#e85c50', '#b83c48', '#782a40', '#481c30'];
 export const LEMON = ['#fffff0', '#fff8a0', '#ffe14c', '#eeb82c', '#b07c28', '#6c4a2c'];
-export const O = { out: INK, lw: 2.2 };
+export const O = { out: OWN, lw: 2 };
 export const mod = (v, n) => ((v % n) + n) % n;
 export const ease = (u) => { const q = clamp(u, 0, 1); return q * q * (3 - 2 * q); };
 
@@ -55,49 +59,40 @@ export function aLeaf(P, x, y, l, a, { C = LEAF, tone = 2, out = false, clip = n
   P.detail(leaf(x + Math.sin(a) * l * 0.12, y - Math.cos(a) * l * 0.12, l * 0.8, a - 0.06, 0.2), rgba(C[Math.max(0, tone - 1)], 0.85), { clip: clip ? [].concat(clip, s) : s });
   return s;
 }
-const GAP = 0.17;
-const SPACE = 0.42;
-export const wordWidth = (s, h) => [...s].reduce((w, c) => w + (c === ' ' ? SPACE : (LETTERS[c]?.[0] ?? 0.4) + GAP), -GAP) * h;
-// `s` laid out in tea leaves, its middle at (x, y) (y its foot), `h` high: a dark bed along every stroke, and leaves set
-// down on it one after the other, a few of them not quite straight
-export function word(P, s, x, y, h, { seed = 1, C = LEAF, bed = '#1f4a40', clip = null } = {}) {
+const GAP = 0.13;
+const SPACE = 0.4;
+const bone = (c) => BONES[c] ?? null;
+export const wordWidth = (s, h) => [...String(s)].reduce((w, c) => w + (c === ' ' ? SPACE : (bone(c)?.[0] ?? 0.4) + GAP), -GAP) * h;
+// `s` painted in wet cobalt, its middle at (x, y) (y its foot), `h` high: round full strokes, darker where the colour has
+// pooled at each end, and a paler run down the middle of them where it's thin over the glaze
+export function word(P, s, x, y, h, { seed = 1, C = COBALT, clip = null, w = 0.19 } = {}) {
   const o = clip ? { clip } : {};
   let u = x - wordWidth(s, h) / 2;
-  const beds = [];
-  const leaves = [];
-  [...s].forEach((q, i) => {
+  const body = [];
+  const ends = [];
+  [...String(s)].forEach((q, i) => {
     if (q === ' ') { u += SPACE * h; return; }
-    const g = LETTERS[q];
+    const g = bone(q);
     if (!g) { u += 0.4 * h; return; }
-    g[1].forEach((k, j) => {
-      const raw = (k.c ?? [[k[0], k[1]], [k[2], k[3]]]).map(([a, b]) => [u + a * h, y + b * h]);
-      const l = raw.length > 2 ? cr(raw, false, 6) : raw;
-      beds.push(l);
-      let len = 0;
-      const cum = [0];
-      for (let n = 1; n < l.length; n++) { len += Math.hypot(l[n][0] - l[n - 1][0], l[n][1] - l[n - 1][1]); cum.push(len); }
-      const step = h * 0.2;
-      const n = Math.max(1, Math.round(len / step));
-      for (let m = 0; m < n; m++) {
-        const d = (len * (m + 0.1)) / n;
-        let e = 1;
-        while (e < l.length - 1 && cum[e] < d) e++;
-        const t = (d - cum[e - 1]) / (cum[e] - cum[e - 1] || 1);
-        const p = [lerp(l[e - 1][0], l[e][0], t), lerp(l[e - 1][1], l[e][1], t)];
-        const a = Math.atan2(l[e][1] - l[e - 1][1], l[e][0] - l[e - 1][0]);
-        const r = hash(seed + i * 5.1 + j * 2.3 + m * 1.7);
-        leaves.push([p, Math.max(h * 0.2, (len / n) * 1.18), a + 0.5 * (r - 0.5) * (m % 2 ? 1 : -1), r]);
-      }
-    });
+    const up = 0.05 * h * (hash(seed + i * 3.1) - 0.5);
+    for (const [kind, ...pts] of g.slice(1)) {
+      const l = pts.map(([a, b]) => [u + a * h, y + b * h + up]);
+      if (kind === '.') { ends.push([l[0], 0.62]); continue; }
+      const line = kind === 'o' ? cr([...l, l[0]], false, 8) : kind === 'c' ? cr(l, false, 7) : [l[0], [(l[0][0] + l[1][0]) / 2 + h * 0.012, (l[0][1] + l[1][1]) / 2 - h * 0.008], l[1]];
+      body.push(line);
+      if (kind !== 'o') ends.push([line[0], 0.56], [line.at(-1), 0.6]);
+    }
     u += (g[0] + GAP) * h;
   });
-  for (const l of beds) P.stroke(l, bed, h * 0.21, o);
-  for (const [p, l, a, r] of leaves) aLeaf(P, p[0], p[1], l, a, { C, tone: r > 0.62 ? 1 : r > 0.22 ? 2 : 3, clip });
+  const t = h * w;
+  for (const l of body) P.stroke(l, C[2], t, o);
+  for (const [[a, b], r] of ends) P.detail(ell(a, b, t * r * 0.9, t * r * 0.86), r > 0.61 ? C[2] : mixHex(C[2], C[3], 0.5), o);
+  if (h > 11) for (const l of body) { const n = l.length; if (n < 3) continue; const m = n > 4 ? l.slice(Math.floor(n * 0.2), Math.ceil(n * 0.8)) : [0.22, 0.78].map((k) => [lerp(l[0][0], l.at(-1)[0], k), lerp(l[0][1], l.at(-1)[1], k)]); P.stroke(m.map(([a, b]) => [a - t * 0.12, b - t * 0.14]), rgba(C[1], 0.6), t * 0.26, o); }
 }
 
 // ---------- china ----------
 // White glaze over a shape: lit from the upper left, blue in its shade, one hard window of shine
-export function china(P, shape, [x0, y0, x1, y1], { C = CHINA, lw = 2.2, shine = 1, round = true, clip = null, lc = INK } = {}) {
+export function china(P, shape, [x0, y0, x1, y1], { C = CHINA, lw = 2.2, shine = 1, round = true, clip = null, lc = GLAZE } = {}) {
   const [w, h] = [x1 - x0, y1 - y0];
   const o = clip ? { clip } : {};
   const c = clip ? [].concat(clip, shape) : shape;
@@ -130,25 +125,31 @@ export function curl(P, x, y, r, { c = COBALT[2], w = 1.4, s = 1, clip = null } 
 // a plain china tile with a blue edge, for a word to lie on; its middle at (x, y)
 export function tile(P, x, y, w, h, { r = 7, hang = false } = {}) {
   const s = soft(x - w / 2, y - h / 2, w, h, r);
-  if (hang) for (const d of [-1, 1]) P.stroke([[x + d * w * 0.34, y - h / 2 + 4], [x + d * w * 0.3, y - h / 2 - 16]], WOOD[4], 2);
+  if (hang) for (const d of [-1, 1]) P.stroke([[x + d * w * 0.34, y - h / 2 + 4], [x + d * w * 0.3, y - h / 2 - 16]], WOOD[3], 1.8);
   china(P, s, [x - w / 2, y - h / 2, x + w / 2, y + h / 2], { round: false, shine: 0 });
   P.stroke([...Array.from({ length: 41 }, (_, i) => { const u = (i / 40) * TAU; const q = (v) => Math.sign(v) * Math.abs(v) ** 0.28; return [x + (w / 2 - 4.6) * q(Math.cos(u)), y + (h / 2 - 4.6) * q(Math.sin(u))]; })], COBALT[2], 1.6, { clip: s });
-  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) P.detail(ell(x + a * (w / 2 - 9), y + b * (h / 2 - 9), 1.7, 1.7), COBALT[3], { clip: s });
   P.stroke([[x - w / 2 + 6, y - h / 2 + 2], [x + w / 2 - 10, y - h / 2 + 2]], rgba('#ffffff', 0.95), 1.4, { clip: s });
   return s;
 }
 
 // ---------- what hills are made of ----------
-// a hedge clipped into a row of cushions, along a flat line from x0 to x1 at y (its foot), `h` high
-export function hedge(P, x0, x1, y, h, { C = LEAF, seed = 1, each = null, out = true, lw = 2.2 } = {}) {
-  const n = Math.max(1, Math.round((x1 - x0) / (each ?? h * 1.35)));
-  const w = (x1 - x0) / n;
-  const list = Array.from({ length: n }, (_, k) => { const q = h * (0.88 + 0.2 * hash(seed + k * 2.3)); const a = x0 + k * w; return { a, q, s: poly([[a - 1.6, y + 2], ...cr([[a - 1, y - q * 0.4], [a + w * 0.16, y - q * 0.92], [a + w * 0.5, y - q * 1.04], [a + w * 0.84, y - q * 0.92], [a + w + 1, y - q * 0.4]], false, 5), [a + w + 1.6, y + 2]]) }; });
-  for (const { s, q } of list) P.add(s, lin(0, y - q, 0, y, [[0, C[1]], [0.36, C[2]], [0.78, C[3]], [1, C[4]]]), out, { lw });
-  for (const [i, { a, q, s }] of list.entries()) {
-    P.detail(ell(a + w * 0.4, y - q * 0.92, w * 0.36, q * 0.2), rgba(C[0], 0.55), { clip: s, blur: 1.2 });
-    P.stroke([[a, y - q * 0.3], [a + 0.5, y]], rgba(C[5], 0.5), 2, { clip: s });
-    for (let k = 0; k < Math.round((w * q) / 34); k++) { const [u, v] = [hash(seed + i * 7 + k * 1.9), hash(seed * 2 + i * 3 + k * 2.7)]; P.detail(leaf(a + w * u, y - q * (1 - v * 0.94), 4 + 2.6 * hash(k + i), -1.57 + 2.4 * (hash(k * 5 + i) - 0.5), 0.4), v < 0.3 ? C[0] : v < 0.55 ? C[1] : C[3], { clip: s, alpha: 0.85 }); }
+// a hedge of tea, clipped: one long soft-topped run along a flat line from x0 to x1 at y (its foot), `h` high
+export function hedge(P, x0, x1, y, h, { C = LEAF, seed = 1, out = true, lw = 2 } = {}) {
+  const w = x1 - x0;
+  const n = Math.max(2, Math.round(w / 30));
+  const top = Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [x0 + w * u, y - h * (0.9 + 0.13 * hash(seed + i * 2.3)) * (i === 0 || i === n ? 0.66 : 1)]; });
+  const s = P.add(poly([[x0 + 2, y + 2], ...cr([[x0 - 3, y - h * 0.3], ...top, [x1 + 3, y - h * 0.3]], false, 6), [x1 - 2, y + 2]]), lin(0, y - h, 0, y, [[0, C[1]], [0.34, C[2]], [0.8, C[3]], [1, C[4]]]), out, { lw });
+  shoots(P, x0, x1, (x) => y - h * 0.94, h, { C, seed, clip: s });
+  return s;
+}
+// the leaves on it: new ones standing up along the top, old ones lying in the shade under them
+export function shoots(P, x0, x1, top, h, { C = LEAF, seed = 1, clip = null, a = 1, each = 7 } = {}) {
+  const o = clip ? { clip } : {};
+  for (let k = 0, x = x0; x < x1; k++, x += each) {
+    const r = hash(seed + k * 1.7);
+    const q = x + each * (hash(seed + k * 2.9) - 0.5);
+    P.detail(leaf(q, top(q) + h * (0.34 + 0.5 * r), 6 + 3 * r, -1.57 + 2.6 * (hash(seed + k * 4.1) - 0.5), 0.42), C[3], { ...o, alpha: 0.5 * a });
+    P.detail(leaf(q, top(q) + h * 0.26 + 4 * r, 6.5 + 3 * r, -1.57 + 1.5 * (hash(seed + k * 5.3) - 0.5), 0.4), k % 3 ? C[1] : C[0], { ...o, alpha: 0.8 * a });
   }
 }
 // tufts along a line
@@ -162,8 +163,8 @@ export function pole(P, a, b, w, { C = BAMBOO, each = 26, lw = 2, seed = 1 } = {
   const [tx, ty] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
   const [nx, ny] = [-ty, tx];
   const q = (d, s) => [a[0] + tx * d + nx * s, a[1] + ty * d + ny * s];
-  const s = P.add(poly([q(0, -w / 2), q(l, -w / 2), q(l, w / 2), q(0, w / 2)]), (ctx) => { const g = ctx.createLinearGradient(...q(0, -w / 2), ...q(0, w / 2)); for (const [o, c] of [[0, C[1]], [0.3, C[0]], [0.5, C[2]], [1, C[3]]]) g.addColorStop(o, c); return g; }, true, { lw });
-  for (let d = each * (0.4 + 0.4 * hash(seed)); d < l; d += each) { P.stroke([q(d, -w / 2 - 0.4), q(d, w / 2 + 0.4)], C[4], 1.5); P.stroke([q(d + 1.6, -w / 2), q(d + 1.6, w / 2)], C[0], 1, { clip: s }); }
+  const s = P.add(poly([q(0, -w / 2), q(l, -w / 2), q(l, w / 2), q(0, w / 2)]), (ctx) => { const g = ctx.createLinearGradient(...q(0, -w / 2), ...q(0, w / 2)); for (const [o, c] of [[0, C[1]], [0.3, C[0]], [0.5, C[2]], [1, C[3]]]) g.addColorStop(o, c); return g; }, true, { lw, lc: ownLine(C[2]) });
+  for (let d = each * (0.4 + 0.4 * hash(seed)); d < l; d += each) { P.stroke([q(d, -w / 2 - 0.4), q(d, w / 2 + 0.4)], mixHex(C[3], C[4], 0.5), 1.3); P.stroke([q(d + 1.6, -w / 2), q(d + 1.6, w / 2)], C[0], 1, { clip: s }); }
   return s;
 }
 // a rounded river stone

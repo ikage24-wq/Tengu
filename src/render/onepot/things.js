@@ -1,11 +1,11 @@
 // The smaller things on the Tea Terraces: Sencha's iced-tea stall and his list, the tins, the three tea pets, five kettles,
 // the clipped bushes, the lemon tree, the pickers' strike, the table for two, the trays, the tipper, the three-minute glass,
 // and the bubbles in the bubble tea.
-import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, lerp, hash, rect, soft, INK, CHINA, COBALT, LEAF, TEA, STONE, IRON, BAMBOO, WOOD, CLAY, GOLD, KNIT, LEMON, O, leaf, aLeaf, china, flower, tile, word, hoop, hedge, pole, pebble } from './paint.js';
+import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, lerp, hash, rect, soft, INK, edge, CHINA, COBALT, LEAF, TEA, STONE, IRON, BAMBOO, WOOD, CLAY, GOLD, KNIT, LEMON, O, leaf, aLeaf, china, flower, tile, word, hoop, hedge, pole, pebble } from './paint.js';
 import { num } from './hill.js';
 
 const stroke = (P, pts, c, w, o) => P.stroke(cr(pts, false, 6), c, w, o);
-const inked = (P, pts, c, w, lw = 2) => { stroke(P, pts, INK, w + lw * 1.9); stroke(P, pts, c, w); };
+const inked = (P, pts, c, w, lw = 2) => { stroke(P, pts, edge(c), w + lw * 1.3); stroke(P, pts, c, w); };
 const ring = (x, y, rx, ry = rx, n = 24) => Array.from({ length: n + 1 }, (_, i) => [x + Math.cos((i / n) * TAU) * rx, y + Math.sin((i / n) * TAU) * ry]);
 
 // ---------- the iced-tea stall ----------
@@ -56,7 +56,7 @@ export const stall = () => piece('tea:stall', [-92, -152, 92, 4], (P) => {
   P.add(soft(-74, -146, 148, 8, 3), BAMBOO[2], true, { lw: 2.2 });
   P.stroke([[-70, -144], [70, -144]], BAMBOO[0], 1.5);
   tile(P, 0, -118, 116, 29);
-  word(P, 'ICED TEA', 0, -110, 16, { seed: 4 });
+  word(P, 'ICED TEA', 0, -111, 14, { seed: 4 });
 }, { ...O });
 export const lantern = () => piece('tea:lantern', [-12, -4, 12, 32], (P) => {
   P.stroke([[0, -2], [0, 5]], INK, 1.8);
@@ -146,7 +146,7 @@ export const petTray = () => piece('tea:pettray', [-64, -12, 64, 6], (P) => {
   P.stroke([[-57, -6], [57, -6]], WOOD[0], 1.5, { clip: s });
 }, { ...O });
 export const card = (n) => piece(`tea:card${n}`, [-15, -28, 15, 14], (P) => {
-  P.stroke([[0, -6], [0, 12]], INK, 4);
+  P.stroke([[0, -6], [0, 12]], edge(WOOD[1]), 3.6);
   P.stroke([[0, -6], [0, 12]], WOOD[1], 2);
   const s = china(P, soft(-12, -26, 24, 22, 4), [-12, -26, 12, -4], { round: false, shine: 0, lw: 2 });
   num(P, n, 0, -8.4, 13.6, { clip: s, c: n >= 9 ? KNIT[3] : COBALT[3], w: 0.2 });
@@ -171,7 +171,7 @@ export const kettle = (k) => piece(`tea:kettle${k}`, [-60, -104, 60, 4], (P) => 
   const up = ([x, y]) => [x, y - HEARTH];
   // the hearth: a ring of stones, its mouth in the middle
   for (let r = 0; r < 2; r++) for (let x = -28 + r * 5, n = 0; x < 28 - r * 5; n++) { const q = 11 + 5 * hash(k * 5 + r * 3 + n); pebble(P, x + q / 2, -4.6 - r * 9, q / 2 + 0.8, 5.4, k * 7 + n + r * 11, { out: true }); x += q; }
-  P.add(poly(cr([[-11, 0], [-10, -11], [0, -15], [10, -11], [11, 0]], false, 5)), '#2c1c24', true, { lw: 2 });
+  P.add(poly(cr([[-11, 0], [-10, -11], [0, -15], [10, -11], [11, 0]], false, 5)), '#5a3838', true, { lw: 1.8 });
   // the bail
   const top = -h - 30;
   inked(P, [[-w * 0.74, -h * 0.8], [-w * 0.8, top + 14], [0, top], [w * 0.8, top + 14], [w * 0.74, -h * 0.8]].map(up), C[2], 4.2);
@@ -202,9 +202,9 @@ export const kettlelid = (k) => piece(`tea:kettlelid${k}`, [-18, -14, 18, 6], (P
 export const bush = (k) => piece(`tea:bush${k}`, [-78, -104, 78, 4], (P) => {
   const g = (y0, y1) => lin(0, y0, 0, y1, [[0, LEAF[1]], [0.35, LEAF[2]], [0.8, LEAF[3]], [1, LEAF[4]]]);
   const all = [];
-  const EDGE = '#1f4448';
-  const add = (s, y0, y1) => { all.push(P.add(s, g(y0, y1), true, { lw: 2.5, lc: EDGE })); };
-  const handle = (hd) => { stroke(P, hd, EDGE, 15); stroke(P, hd, LEAF[3], 10); stroke(P, hd.map(([x, y]) => [x - 1, y - 2]), LEAF[2], 5); };
+  const EDGE = edge(LEAF[3]);
+  const add = (s, y0, y1) => { all.push(P.add(s, g(y0, y1), true, { lw: 2.1 })); };
+  const handle = (hd) => { stroke(P, hd, EDGE, 13); stroke(P, hd, LEAF[3], 10); stroke(P, hd.map(([x, y]) => [x - 1, y - 2]), LEAF[2], 5); };
   P.add(soft(-18, -11, 36, 12, 3), lin(0, -11, 0, 0, [[0, CLAY[1]], [1, CLAY[3]]]), true, { lw: 2.2 });
   if (k === 0) { // a teapot
     add(poly(ribbon([[-30, -36], [-50, -42], [-58, -62], [-66, -68]], (u) => lerp(22, 10, u), { n: 8 })), -70, -30);
@@ -219,7 +219,7 @@ export const bush = (k) => piece(`tea:bush${k}`, [-78, -104, 78, 4], (P) => {
     P.detail(ell(0, -66, 29, 4.6), LEAF[4]);
     for (let n = 0; n < 12; n++) flower(P, -25 + n * 4.6, -67 + 2.6 * Math.sin(n * 2), 3.2, { c: ['#ffffff', '#ffffff', '#fff4f8', '#ffd0e4'] });
   }
-  for (const s of all) for (let n = 0; n < 60; n++) P.detail(leaf(-64 + 128 * hash(n * 1.31 + k), -90 + 84 * hash(n * 2.17 + k), 4.6 + 2 * hash(n), TAU * hash(n * 3.3), 0.42), [LEAF[0], LEAF[1], LEAF[3], LEAF[4]][n % 4], { clip: s, alpha: 0.75 });
+  for (const s of all) for (let n = 0; n < 44; n++) P.detail(leaf(-64 + 128 * hash(n * 1.31 + k), -90 + 84 * hash(n * 2.17 + k), 4.6 + 2 * hash(n), TAU * hash(n * 3.3), 0.42), [LEAF[0], LEAF[1], LEAF[3], LEAF[4]][n % 4], { clip: s, alpha: 0.75 });
   P.detail(ell(-16, -52, 12, 8, -0.5), rgba(LEAF[0], 0.4), { clip: all[1], blur: 3 });
 }, { ...O });
 
@@ -231,7 +231,7 @@ export const lemontree = () => piece('tea:lemontree', [-72, -146, 72, 6], (P) =>
   P.stroke(hoop(-20, 20, -11, 2), COBALT[2], 2.2, { clip: pot });
   const tr = P.add(poly(ribbon([[0, -14], [-3, -42], [3, -66]], (u) => lerp(11, 8, u), { n: 8 })), lin(-6, 0, 8, 0, [[0, WOOD[1]], [1, WOOD[3]]]), true, { lw: 2.3 });
   stroke(P, [[-3, -18], [-5, -42], [0, -62]], rgba(WOOD[0], 0.7), 1.5, { clip: tr });
-  for (const l of [[[0, -58], [-24, -70], [-34, -82]], [[2, -60], [22, -72], [34, -88]]]) { stroke(P, l, INK, 8); stroke(P, l, WOOD[2], 4.6); }
+  for (const l of [[[0, -58], [-24, -70], [-34, -82]], [[2, -60], [22, -72], [34, -88]]]) { stroke(P, l, edge(WOOD[2]), 7); stroke(P, l, WOOD[2], 4.6); }
   const bl = [[-36, -88, 26, 21], [34, -92, 27, 22], [-14, -112, 29, 23], [20, -118, 25, 20], [0, -90, 30, 22]];
   const all = new Path2D();
   for (const [x, y, a, b] of bl) all.addPath(poly(cr(Array.from({ length: 13 }, (_, i) => { const q = (i / 13) * TAU; const r = i % 2 ? 1.07 : 0.95; return [x + Math.cos(q) * a * r, y + Math.sin(q) * b * r]; }), true, 4)));
@@ -263,7 +263,7 @@ export const banner = () => piece('tea:banner', [-84, -8, 84, 50], (P) => {
 }, { ...O });
 // no words on these: they've drawn what they want
 export const placard = (k) => piece(`tea:placard${k}`, [-22, -70, 22, 4], (P) => {
-  P.stroke([[0, 2], [0, -40]], INK, 6);
+  P.stroke([[0, 2], [0, -40]], edge(WOOD[1]), 5.2);
   P.stroke([[0, 2], [0, -40]], WOOD[1], 3.2);
   const s = P.add(soft(-18, -66, 36, 30, 3), '#fff8e4', true, { lw: 2.1 });
   const on = { clip: s };
@@ -280,7 +280,7 @@ export const placard = (k) => piece(`tea:placard${k}`, [-22, -70, 22, 4], (P) =>
 export const camp = () => piece('tea:camp', [-32, -74, 32, 4], (P) => {
   for (const [a, b] of [[[-24, 2], [3, -64]], [[24, 2], [-3, -64]]]) pole(P, a, b, 4.6, { each: 22, lw: 1.9 });
   P.stroke([[0, -60], [0, -44]], INK, 2);
-  for (const l of [[[-14, -2], [13, -6]], [[14, -2], [-12, -7]]]) { P.stroke(l, INK, 8.4); P.stroke(l, WOOD[2], 5); }
+  for (const l of [[[-14, -2], [13, -6]], [[14, -2], [-12, -7]]]) { P.stroke(l, edge(WOOD[2]), 7.4); P.stroke(l, WOOD[2], 5); }
   for (let k = -2; k <= 2; k++) pebble(P, k * 9, 0, 5, 3.4, k + 9, { out: true });
 }, { ...O });
 export const camppot = () => piece('tea:camppot', [-18, -6, 18, 26], (P) => {
@@ -300,7 +300,7 @@ export const TABLE = { cups: [-9, 9], y: -40 };
 export const table = () => piece('tea:table', [-60, -60, 60, 4], (P) => {
   for (const s of [-1, 1]) { // two stools: one worn, one hardly sat on
     const x = s * 43;
-    for (const d of [-7, 7]) { P.stroke([[x + d, 1], [x + d * 0.7, -15]], INK, 5.4); P.stroke([[x + d, 1], [x + d * 0.7, -15]], WOOD[2], 2.8); }
+    for (const d of [-7, 7]) { P.stroke([[x + d, 1], [x + d * 0.7, -15]], edge(WOOD[2]), 4.8); P.stroke([[x + d, 1], [x + d * 0.7, -15]], WOOD[2], 2.8); }
     P.add(poly(cr([[x - 10, -19], [x, -25], [x + 10, -19]], false, 5)), s < 0 ? KNIT[2] : COBALT[1], true, { lw: 1.9 });
     P.add(soft(x - 11, -20, 22, 6, 3), s < 0 ? WOOD[1] : WOOD[0], true, { lw: 2 });
   }
@@ -357,7 +357,7 @@ export const dunkarm = () => piece('tea:dunkarm', [-96, -14, 30, 26], (P) => {
 }, { ...O });
 export const BAG = 96; // how far the bag hangs under the arm
 export const dunkbag = () => piece('tea:dunkbag', [-18, -6, 18, BAG + 34], (P) => {
-  P.stroke([[0, -2], [0, BAG]], INK, 3.6); P.stroke([[0, -2], [0, BAG]], '#f6ecd8', 1.8);
+  P.stroke([[0, -2], [0, BAG]], '#b09a88', 3.2); P.stroke([[0, -2], [0, BAG]], '#f6ecd8', 1.8);
   const s = P.add(poly([[-5, BAG - 4], [5, BAG - 4], [13, BAG + 6], [13, BAG + 30], [-13, BAG + 30], [-13, BAG + 6]]), lin(-13, 0, 13, 0, [[0, '#fffdf2'], [0.6, '#f4ecd2'], [1, '#d4c4a4']]), true, { lw: 2.2 });
   P.detail(poly(cr([[-13, BAG + 17], [-4, BAG + 13], [5, BAG + 17], [13, BAG + 13], [13, BAG + 30], [-13, BAG + 30]], true, 4)), rgba(TEA[4], 0.62), { clip: s });
   for (let k = 0; k < 12; k++) P.detail(ell(-10 + 20 * hash(k * 1.7), BAG + 18 + 10 * hash(k * 2.9), 2.2, 1.1, hash(k) * 3), rgba(TEA[5], 0.7), { clip: s });
@@ -400,12 +400,12 @@ export const timerStand = () => piece('tea:timerstand', [-54, -74, 54, 4], (P) =
 }, { ...O });
 export const timerGlass = () => piece('tea:timerglass', [-40, -58, 40, 58], (P) => {
   const { h, r } = TIMER;
-  P.stroke([[-36, 0], [-30, 0]], INK, 7);
-  P.stroke([[30, 0], [36, 0]], INK, 7);
-  for (const x of [-r - 6, r + 6]) { P.stroke([[x, -h], [x, h]], INK, 6.4); P.stroke([[x, -h], [x, h]], WOOD[1], 3.4); }
+  P.stroke([[-36, 0], [-30, 0]], edge(WOOD[1]), 7);
+  P.stroke([[30, 0], [36, 0]], edge(WOOD[1]), 7);
+  for (const x of [-r - 6, r + 6]) { P.stroke([[x, -h], [x, h]], edge(WOOD[1]), 5.6); P.stroke([[x, -h], [x, h]], WOOD[1], 3.4); }
   const s = timerBulb();
   const l = cr([[r, -h + 4], [r + 1, -h + 16], [r * 0.7, -15], [3.4, -2], [3.4, 2], [r * 0.7, 15], [r + 1, h - 16], [r, h - 4]], false, 4);
-  for (const d of [-1, 1]) P.stroke(l.map(([x, y]) => [x * d, y]), INK, 2.1);
+  for (const d of [-1, 1]) P.stroke(l.map(([x, y]) => [x * d, y]), '#8aa6bc', 1.8);
   P.detail(s, rgba('#f0ffff', 0.14));
   for (const q of [-1, 1]) stroke(P, [[-r + 5, q * (h - 8)], [-r + 5, q * (h - 20)], [-r * 0.5, q * 16]], rgba('#ffffff', 0.95), 2.6, { clip: s });
   for (const q of [-1, 1]) { const c = P.add(soft(-r - 10, q * h - 5, (r + 10) * 2, 10, 4), lin(0, q * h - 5, 0, q * h + 5, [[0, WOOD[0]], [1, WOOD[2]]]), true, { lw: 2.2 }); P.stroke([[-r - 5, q * h - 2.6], [r + 5, q * h - 2.6]], '#fff0cc', 1.4, { clip: c }); }
@@ -413,7 +413,7 @@ export const timerGlass = () => piece('tea:timerglass', [-40, -58, 40, 58], (P) 
 
 // ---------- bubble tea ----------
 export const pearl = (r) => piece(`tea:pearl${r}`, [-r - 4, -r - 4, r + 4, r + 4], (P) => {
-  const s = P.add(ell(0, 0, r, r), rad(-r * 0.3, -r * 0.4, r * 1.6, [[0, '#a06a60'], [0.35, '#6a3e44'], [0.75, '#40242e'], [1, '#2a1620']]), true, { lw: r > 16 ? 2.4 : 1.9, lc: '#241420' });
+  const s = P.add(ell(0, 0, r, r), rad(-r * 0.3, -r * 0.4, r * 1.6, [[0, '#a06a60'], [0.35, '#6a3e44'], [0.75, '#40242e'], [1, '#2a1620']]), true, { lw: r > 16 ? 2.2 : 1.7 });
   P.detail(ell(-r * 0.34, -r * 0.42, r * 0.28, r * 0.17, -0.6), rgba('#fff6ea', 0.95), { clip: s });
   P.detail(ell(-r * 0.05, -r * 0.62, r * 0.09, r * 0.06), '#ffffff', { clip: s });
   stroke(P, [[r * 0.1, r * 0.8], [r * 0.6, r * 0.5], [r * 0.82, 0]], rgba('#d89a80', 0.55), Math.max(1, r * 0.1), { clip: s });
@@ -433,13 +433,13 @@ export const bamboo = (k) => piece(`tea:bamboo${k}`, [-46, -178, 46, 4], (P) => 
     const h = 104 + 60 * hash(k * 7 + m * 1.9);
     const b = 9 * (hash(k + m * 4.1) - 0.5);
     pole(P, [x, 2], [x + b, -h], 6.6 - (m % 2) * 1.4, { C: m % 2 ? YOUNG : BAMBOO, each: 24, seed: k + m });
-    for (let n = 0; n < 6; n++) {
+    for (let n = 0; n < 7; n++) {
       const u = 0.45 + 0.55 * hash(k + n * 2.1 + m);
-      for (let q = 0; q < 3; q++) aLeaf(P, x + b * u, -h * u, 13 + 5 * hash(q + n), n % 2 ? -0.1 + q * 0.42 : 3.24 - q * 0.42, { tone: 1 + ((q + n) % 3) });
+      for (let q = 0; q < 3; q++) P.detail(leaf(x + b * u, -h * u, 17 + 7 * hash(q + n), (n % 2 ? 0.02 + q * 0.44 : 3.12 - q * 0.44), 0.17), [LEAF[2], LEAF[1], LEAF[3]][(q + n) % 3]);
     }
   }
 }, { ...O });
-export const tearow = (w, k) => piece(`tea:row:${w}:${k}`, [-8, -44, w + 8, 4], (P) => hedge(P, 0, w, 0, 26 + 4 * hash(k), { seed: k * 3 + 1, each: 34 }), { ...O });
+export const tearow = (w, k) => piece(`tea:row:${w}:${k}`, [-8, -44, w + 8, 4], (P) => hedge(P, 0, w, 0, 26 + 4 * hash(k), { seed: k * 3 + 1 }), { ...O });
 export const basket = () => piece('tea:basket', [-22, -36, 22, 4], (P) => {
   const s = P.add(poly(cr([[-15, -18], [15, -18], [12, 0], [-12, 0]], true, 4)), lin(0, -18, 0, 0, [[0, BAMBOO[1]], [1, BAMBOO[3]]]), true, { lw: 2.1 });
   for (let k = -3; k <= 3; k++) P.stroke([[k * 4.4, -18], [k * 3.8, 0]], rgba(BAMBOO[4], 0.7), 1.2, { clip: s });

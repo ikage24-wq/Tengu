@@ -129,9 +129,9 @@ export function sourcesOf(map) {
 
 // The far view (back.js), nearest last: `f` how much each layer moves with you.
 export const BACK = [
-  { name: 'the inside of a cup: glaze, crackle and a gold rim', f: 0, life: 'the painted clouds go round, and two painted birds chase each other' },
+  { name: 'the inside of a cup: white glaze and a gold rim', f: 0, life: 'the painted clouds go round' },
   { name: 'painted mountains', f: 0.05, life: 'a painted boat sails along the foot of them' },
-  { name: 'the painted bridge', f: 0.13, life: 'three painted people cross it' },
+  { name: 'the painted bridge', f: 0.13, life: 'the willow by it leans about in the wind' },
   { name: 'hills that are really there, with tea on every step', f: 0.3, life: 'mist goes through them, and the tea on them glints' },
 ];
 // The door rules: every door stands on a floor with room either side.

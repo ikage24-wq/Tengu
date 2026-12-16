@@ -12,10 +12,10 @@
 import { paintAhead } from '../bossart/kit.js';
 import { driftOffset, liftOffset } from '../../world/physics.js';
 import { phase } from '../phase.js';
-import { vis, live, remember, blank, toward, near, windy, brush, line, dot, steam, star, ringAt } from '../livekit.js';
+import { vis, live, remember, blank, toward, near, windy, brush, line, dot, star, ringAt } from '../livekit.js';
 import { layoutOf, thingsOf, GLASS, POOLED } from './layout.js';
 import { drawFar, farPieces, MOON, moonAt } from './back.js';
-import { TAU, lerp, clamp, rgba, mixHex, hash, at, stand, glow, mod, ease, TEA, MILK, PEA, PINK, MATCHA, LEAF, INK } from './paint.js';
+import { TAU, lerp, clamp, rgba, mixHex, hash, at, stand, glow, mod, ease, TEA, MILK, PEA, PINK, MATCHA, LEAF } from './paint.js';
 import * as H from './hill.js';
 import * as V from './pots.js';
 import * as T from './things.js';
@@ -56,6 +56,36 @@ export function followDive(map, time) {
   q.y = you.y;
   return q;
 }
+// ---------- steam ----------
+// a few brushstrokes of it, each one curling up and thinning out. (x, y) where it comes from
+function steam(ctx, x, y, time, { n = 3, rise = 34, speed = 0.5, r0 = 2, r1 = 6, a = 0.85, sway = 3, seed = 0, lean = 0 } = {}) {
+  const m = Math.max(2, Math.ceil(n / 2));
+  for (let k = 0; k < m; k++) {
+    const u = mod(time * speed * 0.8 + k / m + seed, 1);
+    const [v0, v1] = [u * 1.5 - 0.5, u * 1.5];
+    const l = [];
+    for (let i = 0; i <= 9; i++) { const v = clamp(lerp(v0, v1, i / 9), 0, 1); l.push([x + lean * v + (sway + 3) * v * Math.sin(v * 6.5 + seed * 9 + k * 2.4 - time * 0.6), y - rise * 1.25 * v, lerp(r0, r1, v) * 0.5 * Math.sin((Math.PI * i) / 9) ** 0.8]); }
+    ctx.save(); ctx.globalAlpha *= a * 0.9 * Math.sin(u * Math.PI); ctx.fillStyle = '#ffffff'; ctx.beginPath();
+    l.forEach(([p, q, r], i) => ctx[i ? 'lineTo' : 'moveTo'](p - r, q)); for (let i = 9; i >= 0; i--) ctx.lineTo(l[i][0] + l[i][2], l[i][1]);
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+}
+
+// ---------- the hiccup ----------
+// Every so often the old pot hiccups in its sleep, and a great gulp of tea goes down the whole mountain. Everything it
+// passes on the way rattles and settles again: lids, cups, strings, leaves. `gulpAt` how far down it has got (a height on the
+// map, or null); `gulped(y, time)` how much a thing at height y is rattling, 0..1; `rattle` the same, as a shake
+export const HICCUP = 15;
+const GULP_FROM = 5; // seconds into each round (so it isn't the first thing that happens)
+const GULP_SPEED = 520;
+const gulpTime = (time) => mod(time, HICCUP) - GULP_FROM;
+export const gulpAt = (time) => { const u = gulpTime(time); const y = potTop() + u * GULP_SPEED; return u < 0 || y > (L?.H ?? 0) ? null : y; };
+const potTop = () => (L?.POT ? L.POT.y - 120 : 0);
+export const gulped = (y, time) => { const u = gulpTime(time) - Math.max(0, y - potTop()) / GULP_SPEED; return u < 0 || u > 2.6 ? 0 : Math.min(1, u * 9) * Math.exp(-u * 1.9) * (1 - u / 2.6); };
+const rattle = (x, y, time) => { const g = gulped(y, time); return g ? g * Math.sin((gulpTime(time) - Math.max(0, y - potTop()) / GULP_SPEED) * 21 + x * 0.05) : 0; };
+// somebody going by, or the gulp: what sets a thing swinging
+const stir = (map, key, x, y, time, r, k = 0.5) => brush(map, key, x, time, r) + k * rattle(x, y, time);
+
 const since = (q, time) => (q?.at == null || time < q.at ? 99 : time - q.at);
 
 // ---------- the lemon in the flower tea ----------
@@ -87,6 +117,8 @@ export function drawPotGround(ctx, map, cam, width, time) {
   for (const p of [...L.TERRACES, ...(L.SUMMIT ? [L.SUMMIT] : [])]) if (see(p.x - 10, p.x1 + 10)) for (const s of [-1, 1]) theStrut(ctx, p, s);
   for (const { h, i, j } of SQUARES.list) if (see(i * H.SQ, (i + 1) * H.SQ)) at(ctx, H.square(h, L.GY, i, j), i * H.SQ, j * H.SQ);
   for (const h of L.HILLS) if (see(h.x0, h.x1)) H.rills(h, L.GY, [cam.x - 30, cam.x + width + 30, cam.y - 20, cam.y + 440], time, (l, a, c) => line(ctx, l, rgba(c > 0.3 ? '#ffffff' : '#9cc0e0', 0.95 * a), c > 0.7 ? 3 : 2));
+  const gust = phase(map, 'tea:breeze', time, map.live?.wind ? 2.4 : 1);
+  for (const h of L.HILLS) if (see(h.x0, h.x1)) H.breeze(h, L.GY, [cam.x - 20, cam.x + width + 20, cam.y - 20, cam.y + 400], gust, (x, y, w, n) => dot(ctx, x + 3 * w, y - 2.5 * w, 3 + 3.4 * w, 1.1 + 1.5 * w, rgba(n % 3 ? '#dcefa4' : '#f2fbd0', Math.round(w * 6) / 7), -1.2 + 1.5 * w));
   for (const t of L.TRUNKS) if (see(t.x - 110, t.x + 110)) {
     for (const p of t.steps) if (Math.abs(p.mid - t.x) > 14) at(ctx, H.peg(p.mid - t.x), t.x, p.y + 20);
     stand(ctx, H.trunk(t.h), t.x, t.y);
@@ -99,9 +131,9 @@ export function drawPotGround(ctx, map, cam, width, time) {
   for (const p of L.STEPS) if (see(p.x - 12, p.x1 + 12)) theStep(ctx, map, p, time);
   for (const r of L.ROPES) if (see(r.x - 30, r.x + 30)) {
     const h = r.bottom - r.top;
-    const sw = 0.005 * Math.sin(time * 0.9 + r.x) + 0.01 * brush(map, `r${r.x}`, r.x, time, 22);
+    const sw = 0.005 * Math.sin(time * 0.9 + r.x) + 0.01 * stir(map, `r${r.x}`, r.x, r.bottom, time, 22, 0.9);
     at(ctx, H.string(h), r.x, r.top + 1, sw);
-    at(ctx, H.tag(), r.x - Math.sin(sw) * (h - 44), r.top + h - 44, sw * 3 + 0.12 * Math.sin(time * 1.3 + r.x) + 0.5 * brush(map, `t${r.x}`, r.x, time, 22));
+    at(ctx, H.tag(), r.x - Math.sin(sw) * (h - 44), r.top + h - 44, sw * 3 + 0.12 * Math.sin(time * 1.3 + r.x) + 0.5 * stir(map, `t${r.x}`, r.x, r.bottom, time, 22, 0.9));
   }
   ctx.restore();
 }
@@ -117,24 +149,20 @@ function fall(ctx, map, x, y0, y1, w, C, time) {
   const h = y1 - y0;
   if (h < 10) return;
   const b = windy(map, time);
-  const N = Math.ceil(h / 16);
-  // where a strand `s` across is, `u` of the way down: they cross over each other as they go
-  const at2 = (u, s) => { const y = y0 + h * u; return [x + s * w * (0.62 - 0.22 * ease(u * 4)) + (1 + 2.4 * u) * Math.sin(y * 0.045 - time * 5 + s * 5) + 16 * b * u * u, y]; };
-  const strand = (s, k, c, u0 = 0, u1 = 1) => {
-    const n = Math.max(2, Math.ceil(N * (u1 - u0)));
-    const l = Array.from({ length: n + 1 }, (_, i) => at2(lerp(u0, u1, i / n), s));
-    const wd = (i) => { const y = l[i][1]; return k * (0.72 + 0.28 * Math.sin(y * 0.09 - time * 9 + s * 7)) * (u1 < 1 ? Math.min(1, i, (n - i)) : 1); };
-    ctx.fillStyle = c; ctx.beginPath(); l.forEach(([px, py], i) => ctx[i ? 'lineTo' : 'moveTo'](px - wd(i), py)); for (let i = n; i >= 0; i--) ctx.lineTo(l[i][0] + wd(i), l[i][1]); ctx.closePath(); ctx.fill();
-  };
-  for (const s of [-0.5, 0.5, 0]) strand(s, w * 0.36 + 1.5, rgba(C[4], 0.55));
-  for (const s of [-0.5, 0.5, 0]) strand(s, w * 0.36, rgba(C[2], 0.94));
-  strand(-0.3, w * 0.15, rgba(C[1], 0.95)); strand(0.46, w * 0.1, rgba(C[1], 0.95));
-  // white water going by
-  for (let k = 0; k < h / 30; k++) { const u = mod((time * 300) / h + hash(k * 3.7), 1); strand(hash(k * 1.9) - 0.5, 1.3, rgba(C[0], 0.95), u, Math.min(1, u + 20 / h)); }
+  const gy = gulpAt(time);
+  // one smooth pour: where the middle of it is at height y, and how wide it is there
+  const mid = (y) => { const u = (y - y0) / h; return x + (0.6 + 2 * u) * Math.sin(y * 0.016 - time * 2.6 + x) + 16 * b * u * u; };
+  const wide = (y) => { const u = (y - y0) / h; return w * (0.78 - 0.2 * ease(u * 3) + 0.07 * Math.sin(y * 0.03 - time * 5.2 + x) + (gy == null ? 0 : 0.5 * Math.exp(-(((y - gy) / 52) ** 2)))); };
+  const n = Math.max(3, Math.ceil(h / 12));
+  const ys = Array.from({ length: n + 1 }, (_, i) => y0 + (h * i) / n);
+  const band = (from, to, c) => { ctx.fillStyle = c; ctx.beginPath(); ys.forEach((y, i) => ctx[i ? 'lineTo' : 'moveTo'](mid(y) + from * wide(y), y)); for (let i = n; i >= 0; i--) ctx.lineTo(mid(ys[i]) + to * wide(ys[i]), ys[i]); ctx.closePath(); ctx.fill(); };
+  band(-1.14, 1.14, rgba(C[3], 0.5)); band(-1, 1, rgba(C[2], 0.96)); band(0.5, 1, rgba(C[3], 0.4)); band(-0.78, -0.2, rgba(C[1], 0.85)); band(-0.66, -0.46, rgba(C[0], 0.8)); band(0.16, 0.3, rgba(C[1], 0.7));
+  // lights in it, going down with it
+  for (let k = 0; k < h / 46; k++) { const u = mod((time * 260) / h + hash(k * 3.7 + x), 1); const [p, q] = [y0 + h * u, Math.min(y1, y0 + h * u + 22)]; const s = (hash(k * 1.9) - 0.5) * 1.3; line(ctx, [[mid(p) + s * wide(p), p], [mid((p + q) / 2) + s * wide(p), (p + q) / 2], [mid(q) + s * wide(q), q]], rgba(C[0], 0.8), 1.5); }
   // what comes off the sides of it
-  for (let k = 0; k < 8; k++) { const u = mod(time * 0.8 + k / 8, 1); const s = k % 2 ? 1 : -1; const [px, py] = at2(u * u, 0); dot(ctx, px + s * (w * 0.7 + 5 * u), py, 1.5, 2.4, rgba(C[1], 0.9 * Math.sin(u * Math.PI))); }
+  for (let k = 0; k < 8; k++) { const u = mod(time * 0.8 + k / 8, 1); const s = k % 2 ? 1 : -1; const py = y0 + h * u * u; const px = mid(py); dot(ctx, px + s * (w * 0.7 + 5 * u), py, 1.5, 2.4, rgba(C[1], 0.9 * Math.sin(u * Math.PI))); }
   // and where it lands
-  const [ex] = at2(1, 0);
+  const ex = mid(y1);
   const foam = y1 - 1;
   for (let k = 0; k < 6; k++) { const q = (k - 2.5) / 2.5; const r = w * (0.36 + 0.09 * Math.sin(time * 6 + k * 2)) * (1 - 0.35 * Math.abs(q)); dot(ctx, ex + q * w * 0.95, foam - r * 0.4, r * 1.2, r * 0.8, rgba(C[0], 0.92)); }
   for (const k of [0, 0.33, 0.66]) ringAt(ctx, ex, foam, mod(time * 0.9 + k, 1), w * 2.7, 0.9);
@@ -195,7 +223,7 @@ function paintFloors(ctx, map, cam, width, time) {
   if (seen(L.TINS, 60)) {
     const { x, y } = L.TINS;
     stand(ctx, T.tins(), x, y);
-    const u = mod(time, 5.4); const up = u < 0.7 ? Math.sin((u / 0.7) * Math.PI) : u < 1 ? 0.2 * Math.sin(((u - 0.7) / 0.3) * Math.PI) : 0;
+    const u = mod(time, 5.4); const up = gulped(y, time) > 0.04 ? Math.abs(rattle(x, y, time)) : u < 0.7 ? Math.sin((u / 0.7) * Math.PI) : u < 1 ? 0.2 * Math.sin(((u - 0.7) / 0.3) * Math.PI) : 0;
     at(ctx, T.tinlid(), x + T.TIN.lid[0] - 2 * up, y + T.TIN.lid[1] - 8 * up, -0.16 * up);
     if (u < 1.6) for (let k = 0; k < 4; k++) { const q = clamp(u / 1.6, 0, 1); dot(ctx, x + T.TIN.lid[0] + (k - 1.5) * (6 + 16 * q), y + T.TIN.lid[1] - 4 - 26 * Math.sin(q * 2.6) + 10 * q, 3.4 * (1 - q), 1.5 * (1 - q), LEAF[1 + (k % 3)], k + u * 3); }
   }
@@ -220,10 +248,11 @@ function paintFloors(ctx, map, cam, width, time) {
   if (L.POT && seen({ x: L.POT.x + V.POT.tip[0] }, 60)) theStream(ctx, map, time);
   if (L.CUP && see(cupAt(map) - 40, cupAt(map) + L.CUP.w + 40)) theCup(ctx, map, time);
   for (const p of L.CUBES) if (see(p.x - 16, p.x1 + 16)) at(ctx, H.cubes(p.w, L.GY - p.y, p.n ?? null), p.x, p.y);
-  theAnts(ctx, map, time, see);
+  theSugar(ctx, time, see);
   for (const p of L.RIM) if (see(p.x - 10, p.x1 + 10)) at(ctx, (p.k === 'lime' ? H.lime : H.biscuit)(p.w), p.x, p.y);
   if (L.LEMON && see(L.LEMON.x - 10, L.LEMON.x1 + 10)) at(ctx, H.lemon(L.LEMON.w), L.LEMON.mid, teaLevel(map) - 7);
   thePath(ctx, map, see);
+  for (const [o, w, dx] of [[L.STALL, 150, 0], [L.TINS, 92, 0], [L.STEAMER, 56, 0], [L.TIMER, 98, 0], [L.TABLE, 108, 0], [L.TOWER, 168, 0], [L.CAMP, 50, 0], [L.BANNER, 34, -38], [L.BANNER, 34, 2], [L.BANNER, 34, 42], [L.BOWL, 92, 0], ...(L.TOPIARY ?? []).map((b) => [b, 40, 0]), ...L.KETTLES.map((k) => [k, 62, 0]), ...L.BLOOMS.map((b) => [b, 46, 0])]) if (seen(o, w)) at(ctx, H.feet(w), o.x + dx, o.y);
   if (L.SPOON && see(L.SPOON.x - 14, L.SPOON.x1 + 14)) { at(ctx, H.spoon(L.SPOON.w), L.SPOON.x, L.SPOON.y); for (const k of [0, 0.5]) ringAt(ctx, L.SPOON.x1 + 64, L.POND?.y ?? L.GY, mod(time * 0.3 + k, 1), 20, 0.7); }
   if (seen(L.DUNKER, 130)) theDunker(ctx, map, time);
   ctx.restore();
@@ -240,7 +269,7 @@ function thePath(ctx, map, see) {
 // the bamboo, the baskets, the rows that don't need a name
 function theGreen(ctx, map, time, seen) {
   const b = windy(map, time);
-  const cane = (x, y, k) => { if (seen({ x }, 60)) stand(ctx, T.bamboo(k), x, y, (0.008 + 0.03 * b) * Math.sin(time * (0.8) + x) + 0.03 * brush(map, `bb${Math.round(x)}`, x, time, 40)); };
+  const cane = (x, y, k) => { if (seen({ x }, 60)) stand(ctx, T.bamboo(k), x, y, (0.008 + 0.03 * b) * Math.sin(time * (0.8) + x) + 0.03 * stir(map, `bb${Math.round(x)}`, x, y, time, 40, 0.7)); };
   const row = (p, a, w, k) => { if (p && seen({ x: p.x + a + w / 2 }, w / 2 + 10)) stand(ctx, T.tearow(w, k), p.x + a, p.y, 0); };
   if (L.TINS) { cane(L.TINS.x + 108, L.TINS.y, 0); cane(L.TINS.x + 196, L.TINS.y, 1); }
   const tr = L.of('trays');
@@ -254,7 +283,7 @@ function theGreen(ctx, map, time, seen) {
 function theDoor(ctx, map, d, time) {
   for (const s of [-46, 46]) stand(ctx, V.stake(), d.x + s, d.y);
   stand(ctx, V.cupdoor(d.peek), d.x, d.y);
-  at(ctx, V.nameplate(d.label), d.x, d.y - 146, 0.008 * Math.sin(time * 1.2));
+  at(ctx, V.nameplate(d.label), d.x, d.y - 146, 0.008 * Math.sin(time * 1.2) + 0.014 * rattle(d.x, d.y, time));
   // the last of what was in it
   const u = mod(time * 0.5, 1);
   dot(ctx, d.x - 30, d.y - 14 + 12 * u * u, 1.6, 2.2 * (1 - 0.4 * u), rgba(TEA[2], Math.min(1, u * 6, (1 - u) * 6)));
@@ -264,7 +293,7 @@ function theDoor(ctx, map, d, time) {
 function theStall(ctx, map, time) {
   const { x, y } = L.STALL;
   stand(ctx, T.stall(), x, y);
-  at(ctx, T.lantern(), x + T.STALL.lamp[0], y + T.STALL.lamp[1], 0.05 * Math.sin(time * 1.2) + 0.22 * brush(map, 'stall', x + T.STALL.lamp[0], time, 30));
+  at(ctx, T.lantern(), x + T.STALL.lamp[0], y + T.STALL.lamp[1], 0.05 * Math.sin(time * 1.2) + 0.22 * stir(map, 'stall', x + T.STALL.lamp[0], y, time, 30, 0.8));
   // ice going round in the jar; a drip from the tap
   const [jx, jy] = T.STALL.jar;
   for (let k = 0; k < 3; k++) { const a = time * 0.5 + k * 2.1; ctx.save(); ctx.translate(x + jx + 12 * Math.cos(a), y + jy + 4 * Math.sin(a * 1.3)); ctx.rotate(a * 0.4); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(-3.4, -3.4, 6.8, 6.8); ctx.restore(); }
@@ -274,7 +303,7 @@ function theStall(ctx, map, time) {
 // his list ticks itself off: it gets as far as twelve, stops, and starts again
 function theList(ctx, map, time) {
   const { x, y } = L.LIST;
-  stand(ctx, T.list(), x, y, 0.004 * Math.sin(time) + 0.02 * brush(map, 'list', x, time, 34));
+  stand(ctx, T.list(), x, y, 0.004 * Math.sin(time) + 0.02 * stir(map, 'list', x, y, time, 34));
   const u = mod(time * 0.7, 9);
   for (let r = 0; r < 6; r++) {
     const q = clamp((u - r * 1.1) * 2.4, 0, 1) * (1 - clamp(u - 8, 0, 1));
@@ -285,7 +314,7 @@ function theList(ctx, map, time) {
   }
 }
 function theBush(ctx, map, b, time) {
-  const sh = brush(map, `bush${b.k}`, b.x, time, 40);
+  const sh = stir(map, `bush${b.k}`, b.x, b.y, time, 40, 0.8);
   stand(ctx, T.bush(b.k), b.x, b.y, 0.025 * sh + 0.004 * Math.sin(time * 0.9 + b.x));
   if (b.k === 0) for (let k = 0; k < 9; k++) { const u = mod(time * 0.42 + k / 9, 1); const x = b.x - 67 - 22 * Math.sqrt(u) + 3 * Math.sin(u * 14 + k); const y = b.y - 68 - 5 * Math.sin(Math.min(1, u * 5) * Math.PI) + 68 * u * u; dot(ctx, x, y, 3.6, 1.6, rgba(LEAF[k % 3], Math.min(1, (1 - u) * 5)), k + time * 2 * (k % 2 ? 1 : -1)); }
   else if (Math.abs(sh) > 0.05) for (let k = 0; k < 7; k++) { const u = mod(time * 0.6 + k / 7, 1); dot(ctx, b.x + (k - 3) * 11 + 5 * Math.sin(u * 6), b.y - 64 + 62 * u, 2.2, 1.4, rgba(k % 2 ? '#ffffff' : '#ffd0e4', Math.min(1, Math.abs(sh) * 3) * (1 - u)), u * 5); }
@@ -293,7 +322,7 @@ function theBush(ctx, map, b, time) {
 function theLemonTree(ctx, map, time) {
   const { x, y } = L.TREE;
   const u = lemonAt(time);
-  stand(ctx, T.lemontree(), x, y, 0.006 * Math.sin(time * 0.8) + (u < 0.8 ? 0.012 * Math.sin(u * 20) * (1 - u) : 0) + 0.02 * brush(map, 'lemon', x, time, 40));
+  stand(ctx, T.lemontree(), x, y, 0.006 * Math.sin(time * 0.8) + (u < 0.8 ? 0.012 * Math.sin(u * 20) * (1 - u) : 0) + 0.02 * stir(map, 'lemon', x, y, time, 40, 0.9));
   const [dx, dy] = T.TREE.drop;
   const g = clamp((u - 5) / 3.4, 0, 1);
   if (g > 0) at(ctx, T.onelemon(), x + dx, y + dy, 0.1 * Math.sin(time * 2), 0.2 + 0.8 * ease(g));
@@ -336,7 +365,7 @@ function theBubbles(ctx, map, time) {
     const r = k % 3 ? 6 : 8;
     const x = lerp(a, b, 0.5 + 0.5 * Math.sin(time * (0.11 + 0.02 * k) + k * 2.2));
     if (sp && Math.abs(x - sp.x) < 30) continue;
-    const jolt = f < 1.4 ? Math.max(0, Math.sin((f - Math.abs(x - (sp?.x ?? 0)) / 500) * 9)) * 13 * (1 - f / 1.4) : 0;
+    const jolt = Math.abs(9 * rattle(x, p.y, time)) + (f < 1.4 ? Math.max(0, Math.sin((f - Math.abs(x - (sp?.x ?? 0)) / 500) * 9)) * 13 * (1 - f / 1.4) : 0);
     at(ctx, T.pearl(r), x, p.y - 8 + 1.6 * Math.sin(time * 2 + k) - jolt, x / r);
   }
   if (sp) {
@@ -368,7 +397,7 @@ export const boiling = (k, n, time) => { const u = mod(time - k * BOIL, n * BOIL
 function theKettle(ctx, map, { x, y, k }, time) {
   const K = T.KETTLE[k];
   const ride = L.STEAM && Math.abs(L.STEAM.x - x) < 10;
-  const b = ride ? 1 : boiling(k, L.KETTLES.length, time);
+  const b = ride ? 1 : Math.max(boiling(k, L.KETTLES.length, time), gulped(y, time));
   const hop = b > 0.05 ? Math.abs(Math.sin(time * 17 + k)) * b : 0;
   stand(ctx, T.kettle(k), x, y, 0.012 * b * Math.sin(time * 34));
   flame(ctx, x, y - 1, 0.74, time, k * 3);
@@ -380,7 +409,8 @@ function theKettle(ctx, map, { x, y, k }, time) {
   } else steam(ctx, x + sx, y + sy - 4, time, { n: 2, rise: 18, r0: 1.4, r1: 4, a: 0.7, seed: k * 0.2 });
   if (ride) { // the one whose lid won't stay down: that's the way up
     const h = L.STEAM.bottom - L.STEAM.top;
-    for (let n = 0; n < 16; n++) { const u = mod(time * 0.34 + n / 16, 1); const r = 8 + 15 * Math.sqrt(u); ctx.save(); ctx.globalAlpha *= 0.5 * Math.min(1, u * 10) * Math.min(1, (1 - u) * 4); dot(ctx, x + (7 + 5 * u) * Math.sin(u * 9 + n * 2.1), y + K.lid - 8 - (h - 70) * u, r, r * 0.86, n % 3 ? '#ffffff' : '#e4f0f2'); ctx.restore(); }
+    for (let n = 0; n < 13; n++) { const u = mod(time * 0.34 + n / 13, 1); const r = 17 + 22 * Math.sqrt(u); glow(ctx, x + (6 + 6 * u) * Math.sin(u * 9 + n * 2.1), y + K.lid - 8 - (h - 70) * u, r, '#ffffff', 0.8 * Math.min(1, u * 10) * Math.min(1, (1 - u) * 4), r * 1.1); }
+    for (const s of [-1, 1, 0]) steam(ctx, x + s * 5, y + K.lid - 6, time, { n: 6, rise: (h - 60) * 0.5, speed: 0.7, r0: 4, r1: 10, a: 0.8, sway: 10, seed: s * 0.21 + 0.3, lean: s * 8 });
     for (let n = 0; n < 3; n++) { const q = mod(time * 0.6 + n / 3, 1); const cy = y + K.lid - 46 - 150 * q; line(ctx, [[x - 8, cy + 7], [x, cy], [x + 8, cy + 7]], rgba('#5a8c9c', 0.75 * Math.sin(q * Math.PI)), 2.6); }
   }
 }
@@ -391,14 +421,14 @@ function theStrike(ctx, map, time) {
   stand(ctx, T.placard(1), x + 188, y, 0.1 + 0.04 * Math.sin(time * 1.7 + 1));
   stand(ctx, T.bannerpoles(), x, y);
   const p = phase(map, 'tea:banner', time, 1.1 + 3.4 * b);
-  at(ctx, T.banner(), x, y + T.BANNER.y + 1.2 * Math.sin(p), 0.008 * Math.sin(p * 0.7), 1, 1 + (0.03 + 0.05 * b) * Math.sin(p * 1.3));
+  at(ctx, T.banner(), x, y + T.BANNER.y + 1.2 * Math.sin(p) + 2 * rattle(x, y, time), 0.008 * Math.sin(p * 0.7), 1, 1 + (0.03 + 0.05 * b) * Math.sin(p * 1.3) + 0.04 * rattle(x + 20, y, time));
   for (const [k, dx] of [[0, -38], [1, 2], [2, 42]]) stand(ctx, T.cushion(k), x + dx, y);
 }
 function theCamp(ctx, map, time) {
   const { x, y } = L.CAMP;
   stand(ctx, T.camp(), x, y);
   flame(ctx, x, y - 4, 0.95, time, 1);
-  at(ctx, T.camppot(), x, y - 45, 0.07 * Math.sin(time * 1.5) + 0.2 * brush(map, 'camp', x, time, 26));
+  at(ctx, T.camppot(), x, y - 45, 0.07 * Math.sin(time * 1.5) + 0.2 * stir(map, 'camp', x, y, time, 26, 0.9));
   steam(ctx, x + 2, y - 46, time, { n: 4, rise: 34, r0: 2, r1: 6, a: 0.85 });
 }
 // the matcha whisks itself, then puts the whisk down and shows you what it's drawn
@@ -424,7 +454,7 @@ const LID = 2.1;
 function theSteamers(ctx, map, time) {
   const { x, y } = L.STEAMER;
   const w = mod(time / LID, 4);
-  const jig = brush(map, 'steamer', x, time, 40);
+  const jig = stir(map, 'steamer', x, y, time, 40, 1);
   let up = 0;
   T.STEAM.forEach((dy, k) => {
     const o = w > k && w < k + 1 ? Math.sin((w - k) * Math.PI) ** 0.6 : 0;
@@ -460,35 +490,21 @@ function theDunker(ctx, map, time) {
   stand(ctx, T.dunkpost(), x, y);
   at(ctx, T.dunkarm(), px, py, r);
 }
-// ants, one behind another, going home with the sugar
-function theAnts(ctx, map, time, see) {
+// the tea that lands on the sugar runs down the front of it, and the sugar glints
+function theSugar(ctx, time, see) {
   const s = L.CUBES.find((p) => p.n == null);
-  if (!s || !see(s.x - 20, s.x1 + 170)) return;
-  const way = [[s.x + 44, s.y], [s.x1, s.y], [s.x1, L.GY], [s.x1 + 150, L.GY]];
-  const len = way.slice(1).map(([x, y], i) => Math.abs(x - way[i][0]) + Math.abs(y - way[i][1]));
-  const all = len[0] + len[1] + len[2];
-  const N = 17;
-  for (let k = 0; k < N; k++) {
-    const u = mod(time * 0.034 + k / N, 1);
-    let d = u * all;
-    let i = 0;
-    while (i < 2 && d > len[i]) d -= len[i++];
-    const [a, b] = [way[i], way[i + 1]];
-    const q = d / len[i];
-    const fade = Math.min(1, u * 16, (1 - u) * 16);
-    ctx.save();
-    ctx.globalAlpha *= fade;
-    ctx.translate(lerp(a[0], b[0], q), lerp(a[1], b[1], q));
-    if (i === 1) ctx.rotate(Math.PI / 2);
-    ctx.scale(1.3, 1.3);
-    const st = Math.sin(time * 13 + k);
-    ctx.strokeStyle = '#4a2c30'; ctx.lineWidth = 1; ctx.beginPath();
-    for (const [lx, p] of [[-3, 1], [0, -1], [3, 1]]) { ctx.moveTo(lx, -3); ctx.lineTo(lx + 1.6 * st * p, 0); }
-    ctx.moveTo(5, -5); ctx.lineTo(8, -7.4 + 0.6 * st); ctx.stroke();
-    dot(ctx, -4.4, -4, 3.1, 2.3, '#4a2c30'); dot(ctx, 0, -3.6, 1.8, 1.5, '#4a2c30'); dot(ctx, 4, -4.4, 2.5, 2.3, '#6a3c3c'); dot(ctx, 4.9, -4.9, 0.7, 0.8, '#ffffff');
-    { const big = k % 7 === 3 ? 9 : 4.4; ctx.rotate(0.07 * st); ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#8c94b4'; ctx.lineWidth = 1; ctx.beginPath(); ctx.rect(-big / 2, -6.4 - big, big, big); ctx.fill(); ctx.stroke(); }
-    ctx.restore();
+  if (!s || !see(s.x - 10, s.x1 + 10)) return;
+  const h = L.GY - s.y;
+  const from = L.FALLS.find((f) => f.x > s.x && f.x < s.x1)?.x ?? (s.x + s.x1) / 2;
+  for (let k = 0; k < 5; k++) {
+    const x = from + (k - 2) * 15 + 4 * hash(k * 3);
+    const u = mod(time * (0.1 + 0.03 * hash(k)) + hash(k * 2.3), 1);
+    const far = (h - 10) * (0.45 + 0.5 * hash(k * 1.7));
+    const y = s.y + 3 + far * ease(u * 1.3); const a = Math.min(1, (1 - u) * 4);
+    const l = [[x, s.y + 2], [x + 1.5 * Math.sin(k + 2), (s.y + y) / 2], [x, y]];
+    line(ctx, l, rgba(TEA[3], 0.55 * a), 4.4); line(ctx, l, rgba(TEA[2], 0.9 * a), 3); dot(ctx, x, y, 2.9, 3.8, rgba(TEA[2], a)); dot(ctx, x - 0.9, y - 0.8, 0.9, 1.3, rgba('#ffffff', 0.8 * a));
   }
+  for (let k = 0; k < 14; k++) { const t = time * 0.55 + hash(k * 1.3) * 9; const n = Math.floor(t) + k * 17; star(ctx, lerp(s.x + 8, s.x1 - 8, hash(n * 1.9)), s.y + 6 + (h - 14) * hash(n * 2.7), 5 * Math.sin((t % 1) * Math.PI), 0.95); }
 }
 // the flower inside opens as you come up to it, and shuts again behind you
 function theBloom(ctx, map, { x, y, k }, time) {
@@ -509,7 +525,7 @@ function theTrays(ctx, map, time) {
   stand(ctx, T.rack(), x, y);
   T.TRAY.forEach((t, k) => {
     const u = mod(time + k * 1.3, 3.9);
-    const up = u < 0.5 ? Math.sin((u / 0.5) * Math.PI) : 0;
+    const up = Math.max(u < 0.5 ? Math.sin((u / 0.5) * Math.PI) : 0, Math.abs(rattle(x + k * 40, y, time)));
     at(ctx, T.tray(), x + t.x, y + t.y - 7 * up, 0.03 * Math.sin(time + k) - 0.12 * up);
     if (u > 0.14 && u < 1.3) { const q = (u - 0.14) / 1.16; for (let n = 0; n < 9; n++) dot(ctx, x + t.x + (n - 4) * (3.4 + 1.2 * q) + 3 * Math.sin(q * 7 + n), y + t.y - 3 - (34 + 14 * hash(n + k)) * 4 * q * (1 - q), 3.2, 1.4, LEAF[1 + (n % 3)], n + q * 9); }
   });
@@ -536,7 +552,7 @@ function theTipper(ctx, map, time) {
 function theTower(ctx, map, time) {
   const { x, y } = L.TOWER;
   stand(ctx, T.filler(), x, y);
-  const sh = brush(map, 'tower', x, time, 96);
+  const sh = stir(map, 'tower', x, y, time, 96, 0.9);
   const lean = (r) => (0.5 * Math.sin(time * 0.9) + 2.4 * sh) * r * 0.5 + 0.4 * Math.sin(time * 2.3 + r) * Math.min(1, r);
   const where = (r, i) => [x + (i - (4 - r) / 2) * 34 + lean(r), y - r * 21];
   for (let r = 0; r < 5; r++) { const [a] = where(r, 0); for (const s of [-1, 1]) if (r < 4) steam(ctx, s < 0 ? a - 6 : where(r, 4 - r)[0] + 6, y - r * 21 - 22, time, { n: 4, rise: 34, speed: 0.4, r0: 2, r1: 8, a: 0.6, seed: r * 0.23 + s * 0.1, lean: s * 12 }); }
@@ -585,10 +601,11 @@ function thePot(ctx, map, time) {
   const { x, y } = L.POT;
   const awake = Boolean(map.live?.awake);
   const b = breath(time);
-  const sy = 1 + 0.008 * b;
+  const sy = 1 + 0.008 * b + 0.012 * rattle(x, y, time);
   at(ctx, V.bail(), x, y, 0.004 * Math.sin(time * 0.6));
   stand(ctx, V.pot(), x, y, 0, 1, sy);
-  const hop = awake ? 3 + 3 * Math.abs(Math.sin(time * 8)) : 1 + 4 * b;
+  const hic = gulpTime(time); const jump = hic > -0.18 && hic < 0.5 ? Math.sin(((hic + 0.18) / 0.68) * Math.PI) : 0;
+  const hop = awake ? 3 + 3 * Math.abs(Math.sin(time * 8)) : 1 + 4 * b + 13 * jump;
   if (awake) { at(ctx, V.potlid(), x, y + V.POT.lid - hop, 0.03 * Math.sin(time * 8)); for (const s of [-1, 1]) steam(ctx, x + s * 54, y + V.POT.lid - 2, time, { n: 4, rise: 30, r0: 2.6, r1: 9, a: 0.85, lean: s * 34, seed: s }); } else {
     at(ctx, V.cosytail(), x + 4, y + V.POT.cosy - 66 - hop * 1.2, 0.07 * Math.sin(time * 1.2) + 0.05 * b - 0.4 * windy(map, time));
     at(ctx, V.cosy(), x, y + V.POT.cosy - hop, 0.01 * Math.sin(time * 0.6), 1 + 0.01 * b, 1 + 0.02 * b);
@@ -611,6 +628,12 @@ function theStream(ctx, map, time) {
   const l = Array.from({ length: N + 1 }, (_, i) => p(i / N));
   line(ctx, l, rgba(TEA[4], 0.8), 9.6 * flow + 1.6); line(ctx, l, TEA[2], 8 * flow); line(ctx, l.map(([q, w]) => [q - 1.4, w]), TEA[1], 3.4 * flow);
   const len = y1 - y0;
+  const gy = gulpAt(time);
+  if (gy != null && gy > y0 - 30 && gy < y1 + 40) {
+    // a fat one going down it
+    const fat = (from, to, c) => { const r = []; for (let i = 0; i <= 20; i++) { const y = clamp(gy - 76 + (i / 20) * 128, y0, y1); const d = (y - gy) / (y < gy ? 40 : 24); r.push([p((y - y0) / len)[0], y, 4 * flow + 9.5 * Math.exp(-d * d)]); } ctx.fillStyle = c; ctx.beginPath(); r.forEach(([q, y, w], i) => ctx[i ? 'lineTo' : 'moveTo'](q + from * w, y)); for (let i = 20; i >= 0; i--) ctx.lineTo(r[i][0] + to * r[i][2], r[i][1]); ctx.closePath(); ctx.fill(); };
+    fat(-1.1, 1.1, rgba(TEA[4], 0.8)); fat(-1, 1, TEA[2]); fat(-0.74, -0.1, TEA[1]); fat(-0.56, -0.36, TEA[0]);
+  }
   for (let k = 0; k < len / 34; k++) { const u = mod((time * 420) / len + (k * 34) / len, 1); const e = Math.min(1, u + 16 / len); line(ctx, [p(u), p(e)], rgba(TEA[0], 0.9), 1.8); }
   for (let k = 0; k < 7; k++) { const u = mod(time * 0.45 + k * 0.143, 1); const s = k % 2 ? 1 : -1; const y = y0 + len * u * u; dot(ctx, x + s * (5 + 7 * u), y, 1.5, 2.6, rgba(TEA[1], 0.9 * (1 - u))); }
   const [ex, ey] = p(1);
@@ -643,7 +666,7 @@ function theGlass(ctx, map, time, youIn) {
   glassPath(ctx, x, y, y - GLASS.h, y - 12); ctx.clip();
   // the surface, rocking for a while after somebody's landed in it
   const w = V.wallAt(ty - y) - GLASS.wall;
-  const rock = u < 3 ? 5 * Math.sin(u * 9) * Math.exp(-u * 1.3) : 0;
+  const rock = (u < 3 ? 5 * Math.sin(u * 9) * Math.exp(-u * 1.3) : 0) + 4 * rattle(x, ty, time);
   ctx.fillStyle = rgba(TEA[1], 0.95); ctx.beginPath(); ctx.ellipse(x, ty, w, 10, rock * 0.008, 0, TAU); ctx.fill();
   ctx.strokeStyle = rgba(TEA[0], 0.95); ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, ty, w - 2, 8.6, rock * 0.008, 0, TAU); ctx.stroke();
   // a ball of leaves at the bottom: it opens for anybody who lands in the tea
@@ -698,7 +721,7 @@ function thePets(ctx, map, time) {
   T.PETS.forEach((dx, k) => {
     const w = clamp((u - 0.5 - k * 0.18) / 0.5, 0, 1) * (1 - ease((u - DIVE.gold + 3) / 3));
     const jump = u > 0.5 && u < 2.4 && q.fell >= 600 ? 9 * Math.abs(Math.sin((u - 0.5) * 6 - k * 0.6)) * (1 - (u - 0.5) / 1.9) : 0;
-    const dip = 0.03 * Math.sin(time * 1.1 + k * 2);
+    const dip = 0.03 * Math.sin(time * 1.1 + k * 2) + 0.07 * rattle(x + dx * 2, y, time);
     const c = ease((u - 1 - k * 0.45) / 0.25) * (1 - ease((u - DIVE.cards - 1) / 0.4));
     if (c > 0.01) at(ctx, T.card(n[k]), x + dx, y - 34 - 16 * c - jump, 0.06 * Math.sin(time * 5 + k), c);
     if (w < 0.99) stand(ctx, T.pet(k, false), x + dx, y - 7 - jump, dip, 1);
@@ -717,7 +740,7 @@ function theLine(ctx, map, time, see) {
   const x = cupAt(map) + L.CUP.w / 2;
   for (const p of [a, b]) stand(ctx, H.post(H.UPTO), p, L.CUP.y);
   const l = [[a, lineY()], [x, lineY() + 5], [b, lineY()]];
-  line(ctx, l, INK, 4.4); line(ctx, l, '#d8c09a', 2);
+  line(ctx, l, '#9c8468', 3.4); line(ctx, l, '#e4cfa8', 1.8);
 }
 function theCup(ctx, map, time) {
   const x = cupAt(map);

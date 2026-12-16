@@ -1,15 +1,9 @@
 // The hills and everything you stand on: the two hills with tea on every step of them, the terraces, Sencha's forty-seven
 // steps, the sugar, the path made of all the cups he's dropped, and the strings of some very big tea bags.
-import { LETTERS } from '../duskbell/paint.js';
-import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp, hash, rect, soft, INK, CHINA, COBALT, LEAF, TEA, PEA, STONE, EARTH, BAMBOO, WOOD, LEMON, GOLD, O, leaf, aLeaf, china, flower, spray, tuft, pole, pebble, sherd, mod, ease } from './paint.js';
+import { TAU, piece, poly, ell, cr, ribbon, lin, rad, rgba, mixHex, lerp, clamp, hash, rect, soft, INK, CHINA, COBALT, LEAF, TEA, PEA, STONE, EARTH, BAMBOO, WOOD, LEMON, GOLD, O, leaf, aLeaf, china, flower, spray, tuft, pole, pebble, mod, ease, edge, word, shoots } from './paint.js';
 
-// a number, brushed on in cobalt
-export function num(P, s, x, y, h, { c = COBALT[3], clip = null, w = 0.2 } = {}) {
-  const t = String(s);
-  const wd = [...t].reduce((a, q) => a + LETTERS[q][0] + 0.14, -0.14) * h;
-  let u = x - wd / 2;
-  for (const q of t) { for (const k of LETTERS[q][1]) { const p = (k.c ?? [[k[0], k[1]], [k[2], k[3]]]).map(([a, b]) => [u + a * h, y + b * h]); P.stroke(p.length > 2 ? cr(p, false, 6) : p, c, h * w, clip ? { clip } : {}); } u += (LETTERS[q][0] + 0.14) * h; }
-}
+// a number, painted on in cobalt
+export const num = (P, s, x, y, h, { c = null, clip = null, w = 0.2 } = {}) => word(P, s, x, y, h, { clip, w, ...(c ? { C: [c, mixHex(c, '#ffffff', 0.5), c, mixHex(c, '#1a264e', 0.3)] } : {}) });
 
 // ---------- the hills ----------
 // Steep, narrow ones, like the ones on the side of a cup: everything standing on a hill has the hill carried down from
@@ -24,11 +18,13 @@ const inset = (p, d, f, s) => {
   const deep = Math.min(96, (p.x1 - p.x) * 0.21);
   return deep * (1 - Math.exp(-d / 44)) + 13 * Math.sin((p.y + d) * 0.021 + p.x * 0.01 + s) * Math.min(1, d / 60) + 5 * Math.sin((p.y + d) * 0.067 + s * 2) - 74 * Math.exp(-f / 90);
 };
-export const sidesAt = (p, y, foot) => [p.x + 6 + inset(p, y - p.y, foot - y, 0), p.x1 - 6 - inset(p, y - p.y, foot - y, 2)];
+// (and each row of tea stands out a little at the end of it)
+const puff = (x, y, foot) => { const k = Math.round((foot - y) / ROW); for (const n of [k - 1, k, k + 1]) { const [a, b] = [rowY(n + 1, x, foot), rowY(n, x, foot)]; if (y >= a && y < b) return 9 * Math.sin((Math.PI * (y - a)) / (b - a)) ** 0.6; } return 0; };
+export const sidesAt = (p, y, foot) => { const e = Math.min(1, (y - p.y) / 60); const a = p.x + 6 + inset(p, y - p.y, foot - y, 0); const b = p.x1 - 6 - inset(p, y - p.y, foot - y, 2); return [a - e * puff(a, y, foot), b + e * puff(b, y, foot)]; };
 function mass(p, foot, X, Y) {
   const l = [];
   const r = [];
-  for (let y = p.y + 8; ; y = Math.min(foot + 40, y + 9)) { const [a, b] = sidesAt(p, Math.min(y, foot), foot); l.push([a - X, y - Y]); r.push([b - X, y - Y]); if (y >= foot + 40) break; }
+  for (let y = p.y + 8; ; y = Math.min(foot + 40, y + 4)) { const [a, b] = sidesAt(p, Math.min(y, foot), foot); l.push([a - X, y - Y]); r.push([b - X, y - Y]); if (y >= foot + 40) break; }
   return poly([...l.reverse(), ...r]);
 }
 // the hill's own edges at height y: [left, right] pairs, where its ledges' hills run together
@@ -53,46 +49,44 @@ export const square = (H, foot, i, j) => piece(`tea:hill${H.k}:${i}:${j}:${H.on.
   const base = foot - Y;
   const all = new Path2D();
   const g = lin(0, H.top - Y, 0, base, [[0, far(LEAF[1], 0.3)], [0.35, far(LEAF[2], 0.38)], [0.75, far(LEAF[3], 0.46)], [1, far(LEAF[4], 0.56)]]);
-  for (const p of H.on) { if (p.y - Y > SQ + 20) continue; const m = mass(p, foot, X, Y); P.add(m, g, true, { lw: 2.2, lc: rgba(INK, 0.66) }); all.addPath(m); }
+  for (const p of H.on) { if (p.y - Y > SQ + 20) continue; const m = mass(p, foot, X, Y); P.add(m, g, true, { lw: 1.6, lc: far(LEAF[4], 0.24) }); all.addPath(m); }
   const C = { clip: all };
-  const xs = Array.from({ length: 24 }, (_, n) => -20 + n * 16);
-  // band on band going up it: tea, tea, bare rock, tea that's already been poured
+  const xs = Array.from({ length: 48 }, (_, n) => -24 + n * 8);
+  // row on row of tea going up it, clipped along their tops, and every fifth one a channel of tea that's been poured
   for (let k = Math.max(0, Math.floor((base - SQ) / ROW) - 1); k < base / ROW + 1; k++) {
     const what = mod(k + H.k * 2, 5);
+    const crown = (x) => 5 * Math.abs(Math.sin((x + X) * 0.041 + k * 1.7)) + 2.4 * Math.sin((x + X) * 0.017 + k * 2.9);
     const top = (x) => rowY(k + 1, x + X, base);
     const bot = (x) => rowY(k, x + X, base);
-    const band = (a, b, f) => P.detail(poly([...xs.map((x) => [x, top(x) + a]), ...xs.slice().reverse().map((x) => [x, bot(x) + b])]), f, C);
+    const band = (f0, f1, f, o = C) => P.detail(poly([...xs.map((x) => [x, f0(x)]), ...xs.slice().reverse().map((x) => [x, f1(x)])]), f, o);
     const [y0, y1] = [base - (k + 1) * ROW, base - k * ROW];
-    if (what === 2) { // rock, the way it's painted on china: pale, with a few long strokes down it
-      band(6, 6, lin(0, y0, 0, y1, [[0, '#eef5f0'], [0.5, '#d2e2e2'], [1, '#b4ccd2']]));
-      for (let n = Math.floor((X - 30) / 13); n * 13 < X + SQ + 30; n++) { const x = n * 13 - X + 7 * hash(n * 1.9 + k); const t = top(x) + 8 + 10 * hash(n * 2.7); const l = 12 + 26 * hash(n * 3.1 + k); P.stroke(cr([[x, t], [x + 4 * (hash(n) - 0.5), t + l * 0.5], [x + 3, t + l]], false, 4), rgba(hash(n * 5.3) > 0.5 ? '#6488b4' : '#86a4bc', 0.5), 1 + 1.6 * hash(n * 4.3), C); }
-      P.stroke(xs.map((x) => [x, top(x) + 8]), rgba('#ffffff', 0.9), 2.6, C);
-    } else if (what === 4) {
+    if (what === 4) {
       const tea = [TEA[1], PEA[1], TEA[2], LEAF[1]][mod(Math.floor((k + H.k * 2) / 5) + H.k, 4)];
-      band(8, 2, lin(0, y0, 0, y1, [[0, mixHex('#fffef0', tea, 0.16)], [0.6, mixHex('#e6f4ee', tea, 0.4)], [1, mixHex('#c2dcdc', tea, 0.36)]]));
-      P.stroke(xs.map((x) => [x, top(x) + 8]), rgba(far(LEAF[5], 0.2), 0.5), 2, C);
-      P.stroke(xs.map((x) => [x, bot(x) + 1]), rgba('#ffffff', 0.95), 3.4, C);
-      P.stroke(xs.map((x) => [x, bot(x) + 4]), rgba('#4c6ca8', 0.5), 1.6, C);
-      for (let n = Math.floor((X - 40) / 31); n * 31 < X + SQ + 40; n++) { const x = n * 31 - X; const y = lerp(top(x) + 14, bot(x) - 6, hash(n * 2.9 + k)); P.stroke([[x - 9, y], [x + 9 + 12 * hash(n), y]], rgba('#ffffff', 0.7), 1.4, C); }
+      band((x) => top(x) + 6, (x) => bot(x) + 8, lin(0, y0, 0, y1, [[0, mixHex('#d8ecdc', tea, 0.3)], [0.5, mixHex('#e8f6ee', tea, 0.36)], [1, mixHex('#f4fbf2', tea, 0.22)]]));
+      band((x) => top(x) + 6, (x) => top(x) + 15 + 2 * Math.sin((x + X) * 0.05), rgba(far(LEAF[4], 0.4), 0.4));
+      for (let n = Math.floor((X - 60) / 74); n * 74 < X + SQ + 60; n++) { const x = n * 74 - X + 30 * hash(n * 1.3 + k); const y = lerp(top(x) + 20, bot(x) - 4, hash(n * 2.9 + k)); P.detail(ell(x, y, 16 + 12 * hash(n), 1.5), rgba('#ffffff', 0.6), C); }
     } else {
-      band(12, 8, rgba(far(LEAF[4], 0.3), 0.55));
-      // (cushions set down by where they are on the hill, so one square meets the next)
-      for (let n = Math.floor((X - 40) / 30); n * 30 < X + SQ + 40; n++) {
-        const x = n * 30 - X + 8 * hash(n * 1.3 + k * 5);
-        const y = (top(x) + bot(x)) / 2;
-        const q = 0.9 + 0.3 * hash(n * 2.1 + k * 3.3);
-        P.detail(ell(x, y + 7, 19 * q, 18 * q), far(LEAF[4], 0.36), C);
-        P.detail(ell(x - 1, y + 3, 18 * q, 16 * q), far(LEAF[3], 0.38), C);
-        P.detail(ell(x - 3, y - 2, 14.5 * q, 10.5 * q), far(LEAF[2], 0.34), C);
-        P.detail(ell(x - 5, y - 5.5, 8.5 * q, 4.6 * q), far(LEAF[1], 0.28), C);
-        if (hash(n * 7.7 + k) > 0.8) for (let m = 0; m < 3; m++) P.detail(leaf(x - 4 + m * 5, y - 8, 8, -1.57 + (m - 1) * 0.6, 0.36), far(LEAF[0], 0.16), C);
+      // the shade it stands in, the hedge, the light lying along the top of it
+      band((x) => top(x) + 4, (x) => bot(x) + 12, lin(0, y0, 0, y1 + 8, [[0, far(LEAF[4], 0.4)], [1, far(LEAF[4], 0.3)]]));
+      const hedgeTop = (x) => top(x) + 12 - crown(x);
+      const g0 = lin(0, y0 - 4, 0, y1 + 4, [[0, far(LEAF[1], 0.36)], [0.36, far(LEAF[2], 0.38)], [0.78, far(LEAF[3], 0.4)], [1, far(LEAF[4], 0.34)]]);
+      band(hedgeTop, (x) => bot(x) + 4, g0);
+      band((x) => hedgeTop(x) + 1, (x) => hedgeTop(x) + 9 + 3 * Math.sin((x + X) * 0.09 + k), rgba(far(LEAF[1], 0.2), 0.55));
+      for (let n = Math.floor((X - 20) / 9); n * 9 < X + SQ + 20; n++) {
+        const x = n * 9 - X + 6 * hash(n * 1.9 + k * 3.1);
+        const r = hash(n * 2.3 + k * 5.7);
+        const t = hedgeTop(x);
+        if (r > 0.42) P.detail(leaf(x, t + 5 + 9 * r, 6.5 + 2.5 * r, -1.57 + 1.7 * (hash(n * 4.7 + k) - 0.5), 0.4), far(LEAF[r > 0.86 ? 0 : 1], 0.26), { ...C, alpha: 0.62 });
+        if (r < 0.6) P.detail(leaf(x, t + 18 + 16 * r, 7, -1.57 + 2.8 * (hash(n * 3.7 + k) - 0.5), 0.42), far(LEAF[3], 0.34), { ...C, alpha: 0.55 });
       }
+      // where one bush runs into the next: a soft dip in the light along the top
+      for (let n = Math.floor((X - 80) / 88); n * 88 < X + SQ + 80; n++) { const x = n * 88 - X + 46 * hash(n * 3.3 + k * 1.1); P.detail(ell(x, hedgeTop(x) + 10, 13, 12, 0.5), rgba(far(LEAF[3], 0.34), 0.5), { ...C, blur: 5 }); }
     }
   }
   // lit down its left side and turning away down its right
   for (let y = -6; y < SQ + 6; y += 6) for (const [a, b] of edgesAt(H, Math.min(foot, y + Y + 3), foot)) {
     const r = Math.min(120, (b - a) * 0.4);
-    if (b - X > -10 && b - X - r < SQ + 10) P.detail(rect(b - X - r, y, r + 4, 6), lin(b - X - r, 0, b - X, 0, [[0, rgba('#2c5c74', 0)], [1, rgba('#2c5c74', 0.42)]]), C);
+    if (b - X > -10 && b - X - r < SQ + 10) P.detail(rect(b - X - r, y, r + 4, 6), lin(b - X - r, 0, b - X, 0, [[0, rgba('#2c5c74', 0)], [1, rgba('#2c5c74', 0.34)]]), C);
     if (a - X < SQ + 10 && a - X + 40 > -10) P.detail(rect(a - X - 4, y, 44, 6), lin(a - X, 0, a - X + 40, 0, [[0, rgba('#fffff0', 0.42)], [1, rgba('#fffff0', 0)]]), C);
   }
   // the shade each ledge throws on the hill under it
@@ -125,18 +119,40 @@ export function rills(H, foot, [x0, x1, y0, y1], time, draw) {
     }
   }
 }
+// the wind going over the tea: a wave of it crosses every row, and the leaves it's under turn their pale sides up.
+// `draw` gets each leaf's place, how far over it is (0..1) and which one it is
+export function breeze(H, foot, [x0, x1, y0, y1], time, draw) {
+  const GAP = 15;
+  for (let k = Math.max(0, Math.floor((foot - y1) / ROW) - 1); k <= (foot - y0) / ROW + 1; k++) {
+    if (mod(k + H.k * 2, 5) === 4) continue;
+    const ends = edgesAt(H, foot - (k + 0.5) * ROW, foot);
+    for (let n = Math.ceil(x0 / GAP); n * GAP < x1; n++) {
+      const x = n * GAP + 9 * hash(n * 2.3 + k * 1.9);
+      const w = Math.sin(x * 0.0125 - k * 0.42 - time * 1.35) * 1.5 - 0.5;
+      if (w <= 0.04) continue;
+      const y = rowY(k + 1, x, foot) + 13 + 17 * hash(n * 3.1 + k * 2.7);
+      if (!ends.some(([a, b]) => x > a + 12 && x < b - 12)) continue;
+      if (H.on.some((p) => y > p.y - 6 && y < p.y + 62 && x > p.x - 8 && x < p.x1 + 8)) continue;
+      draw(x, y, Math.min(1, w), n + k * 7);
+    }
+  }
+}
 // what props up the ends of a ledge that its hill doesn't reach: a bamboo leaning out to it, `x` across and `h` down
 export const strut = (x, h) => piece(`tea:strut:${Math.round(x)}:${Math.round(h)}`, [-12, -8, Math.abs(x) + 12, h + 10].map((v, i) => (x < 0 && i === 0 ? x - 12 : x < 0 && i === 2 ? 12 : v)), (P) => { pole(P, [x, h], [0, 0], 8, { each: 24, seed: x }); }, { ...O });
 // the one tall bamboo Sencha's steps are pegged to, `h` high
 const GIANT = ['#e8f6b0', '#bcdc84', '#86b860', '#5a9058', '#3a6c50', '#22483f'];
+// grass that has grown up round the foot of something, `w` across
+export const feet = (w) => piece(`tea:feet:${w}`, [-w / 2 - 14, -14, w / 2 + 14, 5], (P) => {
+  for (const [x, z, n] of [[-w / 2 + 2, 0.78, 1], [w / 2 - 2, 0.78, 2], ...(w > 44 ? [[-w * 0.16, 0.56, 3], [w * 0.24, 0.6, 4]] : [])]) tuft(P, x, 2.2, n + w, LEAF, z);
+}, { ...O });
 export const trunk = (h) => piece(`tea:trunk:${h}`, [-34, -h - 34, 38, 8], (P) => {
   const s = P.add(poly([[-11, -h], [11, -h - 9], [13, 4], [-13, 4]]), lin(-13, 0, 13, 0, [[0, GIANT[1]], [0.28, GIANT[0]], [0.5, GIANT[2]], [1, GIANT[4]]]), true, { lw: 2.5 });
   P.add(ell(0, -h - 4.5, 11.4, 4, -0.39), '#f4f0c0', true, { lw: 2.1 });
   P.detail(ell(0, -h - 4.2, 7, 2.2, -0.39), '#7c9454');
   for (let y = -34, k = 0; y > -h + 12; y -= 62 + 10 * hash(k), k++) {
-    P.stroke([[-14, y], [0, y + 3], [14, y]], GIANT[5], 2.6, { clip: s });
+    P.stroke([[-14, y], [0, y + 3], [14, y]], GIANT[4], 2, { clip: s });
     P.stroke([[-14, y + 4], [0, y + 7], [14, y + 4]], '#f6ffd8', 2.2, { clip: s });
-    if (k % 2) { const d = k % 4 === 1 ? 1 : -1; P.stroke([[d * 11, y], [d * 22, y - 12]], INK, 4.4); P.stroke([[d * 11, y], [d * 22, y - 12]], GIANT[2], 2.2); for (let m = 0; m < 3; m++) aLeaf(P, d * 21, y - 11, 13, d > 0 ? -0.9 + m * 0.75 : 4.04 - m * 0.75, { tone: 1 + (m % 3) }); }
+    if (k % 2) { const d = k % 4 === 1 ? 1 : -1; P.stroke([[d * 11, y], [d * 22, y - 12]], GIANT[4], 3.4); P.stroke([[d * 11, y], [d * 22, y - 12]], GIANT[2], 1.9); for (let m = 0; m < 3; m++) aLeaf(P, d * 21, y - 11, 13, d > 0 ? -0.9 + m * 0.75 : 4.04 - m * 0.75, { tone: 1 + (m % 3) }); }
   }
 }, { ...O });
 // a peg from the trunk out to a step `x` away
@@ -151,12 +167,26 @@ export const terrace = (w, kind, tea, pool) => piece(`tea:terrace:${w}:${kind}`,
   const bits = Math.round(w / 34);
   const low = Array.from({ length: bits + 1 }, (_, i) => { const u = i / bits; return [lerp(w - 16, 16, u), DEEP * (0.8 + 0.24 * hash(seed + i * 1.9)) * (0.74 + 0.26 * Math.sin(Math.PI * clamp(u * 1.0, 0.06, 0.94)) ** 0.5)]; });
   const wall = P.add(poly([[1, 2], [w - 1, 2], ...cr([[w - 3, 18], ...low, [3, 18]], false, 5)]), lin(0, 0, 0, DEEP, [[0, STONE[3]], [1, STONE[4]]]), true, { lw: 2.4 });
-  // stones, course by course
-  for (let r = 0, y = 12; y < DEEP + 6; r++, y += 14) for (let x = -10 - 18 * hash(r + seed), k = 0; x < w; k++) { const sw = 22 + 20 * hash(seed + r * 5 + k * 1.9); const s = soft(x + 1, y + 0.8, sw - 2, 12.4, 5); const t = hash(seed * 3 + r + k * 2.7); P.detail(s, lin(0, y, 0, y + 13, [[0, t > 0.7 ? STONE[1] : mixHex(STONE[1], STONE[2], 0.5)], [0.55, STONE[2]], [1, STONE[3]]]), { clip: wall }); P.stroke([[x + 5, y + 3], [x + sw - 8, y + 2.6]], rgba(STONE[0], 0.85), 1.5, { clip: wall }); if (t > 0.86) P.stroke([[x + sw * 0.5, y + 2], [x + sw * 0.42, y + 7], [x + sw * 0.56, y + 12]], rgba(STONE[5], 0.5), 1, { clip: wall }); if (t < 0.16) P.detail(ell(x + sw * 0.5, y + 11, 9, 4), rgba(LEAF[2], 0.8), { clip: wall }); x += sw; }
-  P.detail(rect(0, 2, w, 20), lin(0, 6, 0, 24, [[0, rgba('#16323e', 0.5)], [1, rgba('#16323e', 0)]]), { clip: wall });
+  // river stones, fitted as they came: a big one, then two or three little ones stacked beside it, then a big one
+  const stone = (x, y, sw, sh, t) => {
+    const j = (n) => 3 * (hash(x * 0.37 + y + n * 1.7) - 0.5);
+    const q = poly(cr([[x + 3, y + sh * 0.5 + j(1)], [x + 4 + j(2), y + 4], [x + sw * 0.34, y + 1 + j(3)], [x + sw * 0.7, y + 1.6 + j(4)], [x + sw - 4 + j(5), y + 5], [x + sw - 1.6, y + sh * 0.55 + j(6)], [x + sw - 5 + j(7), y + sh - 3], [x + sw * 0.5, y + sh - 1 + j(8) * 0.5], [x + 5 + j(9), y + sh - 3]], true, 6));
+    const c = t > 0.72 ? '#d8cdb6' : t > 0.4 ? STONE[1] : mixHex(STONE[1], STONE[2], 0.6);
+    P.detail(q, lin(0, y, 0, y + sh, [[0, c], [0.55, mixHex(c, STONE[2], 0.6)], [1, mixHex(c, STONE[3], 0.8)]]), { clip: wall });
+    P.detail(ell(x + sw * 0.42, y + sh * 0.24, sw * 0.3, sh * 0.13, -0.05), rgba('#ffffff', 0.34), { clip: [wall, q], blur: 1.6 });
+    if (hash(x * 1.3 + y) > 0.74) P.detail(ell(x + sw * 0.5, y + 1, sw * 0.4, 5), rgba(LEAF[2], 0.7), { clip: [wall, q], blur: 1.4 });
+  };
+  for (let x = -12 - 20 * hash(seed), k = 0; x < w; k++) {
+    const r = hash(seed * 1.3 + k * 2.1);
+    const sw = k % 2 ? 26 + 18 * r : 46 + 34 * r;
+    if (k % 2) { const c = 16 + 8 * hash(seed + k); stone(x, 9, sw, c, hash(k * 1.1 + seed)); stone(x - 3, 9 + c, sw + 5, 19, hash(k * 2.3 + seed)); stone(x, 28 + c, sw, 22, hash(k * 3.1 + seed)); }
+    else { const c = 29 + 8 * hash(seed + k * 1.7); stone(x, 8, sw, c, hash(k * 1.9 + seed)); stone(x + 2, 8 + c, sw * 0.56, 24, hash(k * 2.9 + seed)); stone(x + sw * 0.56, 9 + c, sw * 0.46, 24, hash(k * 3.7 + seed)); }
+    x += sw;
+  }
+  P.detail(rect(0, 2, w, 20), lin(0, 6, 0, 28, [[0, rgba('#2c5460', 0.46)], [1, rgba('#2c5460', 0)]]), { clip: wall });
   for (const [a, b] of [[0, 14], [w, w - 14]]) P.detail(rect(Math.min(a, b), 2, 14, 70), lin(a, 0, b, 0, [[0, rgba('#16323e', 0.32)], [1, rgba('#16323e', 0)]]), { clip: wall });
-  // ferns in the cracks
-  for (let k = 0; k < w / 70; k++) { const x = 20 + (w - 40) * hash(seed + k * 4.3); const y = 20 + 18 * hash(seed + k * 3.1); for (let m = -2; m <= 2; m++) aLeaf(P, x, y, 9 + 4 * hash(k + m), 1.57 + m * 0.5, { tone: m % 2 ? 2 : 1 }); }
+  // moss let down over the edge of it, here and there
+  for (let k = 0; k < w / 240; k++) { const x = 34 + (w - 68) * ((k + 0.2 + 0.6 * hash(seed + k * 4.3)) / Math.max(1, w / 240)); const n = 5; const l = Array.from({ length: n + 1 }, (_, i) => [x + (i / n - 0.5) * 46, 10 + (6 + 15 * hash(seed + k + i * 1.9)) * Math.sin(Math.PI * lerp(0.12, 0.88, i / n))]); P.detail(poly([[x - 30, 4], [x + 30, 4], ...cr(l.slice().reverse(), false, 6)]), lin(0, 6, 0, 30, [[0, LEAF[3]], [0.6, LEAF[2]], [1, LEAF[1]]]), { clip: wall }); }
   if (pool) {
     const [a, b] = [pool[0], w - pool[1]];
     // the tea standing behind its rim: the far side of the saucer, then the tea
@@ -176,8 +206,8 @@ export const terrace = (w, kind, tea, pool) => piece(`tea:terrace:${w}:${kind}`,
     const e = Array.from({ length: n + 1 }, (_, i) => [lerp(b + 5, a - 5, i / n), 8 + 5 * hash(seed + i * 2.1 + a) + (i % 2 ? 3 : 0)]);
     const s = P.add(poly([[a - 4, 0], [b + 4, 0], ...cr([[b + 8, 4], ...e, [a - 8, 4]], false, 5)]), lin(0, 0, 0, 16, [[0, LEAF[1]], [0.3, LEAF[2]], [1, LEAF[3]]]), true, { lw: 2.2 });
     P.stroke([[a - 2, 1.6], [b + 2, 1.6]], LEAF[0], 2.2, { clip: s });
-    for (let x = a; x < b; x += 7) P.detail(leaf(x + 5 * hash(x), 2 + 5 * hash(x * 1.7), 6 + 3 * hash(x * 2.3), 1.2 + 0.9 * (hash(x * 3.1) - 0.3), 0.42), hash(x * 4.7) > 0.55 ? LEAF[1] : LEAF[3], { clip: s });
-    for (let k = 0; k < (b - a) / 58; k++) tuft(P, lerp(a + 8, b - 8, hash(seed + a + k * 3.7)), 0.5, seed + k, LEAF, 0.72);
+    for (let x = a; x < b; x += 7) P.detail(leaf(x + 5 * hash(x), 2 + 5 * hash(x * 1.7), 6 + 3 * hash(x * 2.3), 1.2 + 0.9 * (hash(x * 3.1) - 0.3), 0.42), hash(x * 4.7) > 0.55 ? LEAF[1] : LEAF[2], { clip: s });
+    for (let k = 0; k < (b - a) / 110; k++) tuft(P, lerp(a + 8, b - 8, hash(seed + a + k * 3.7)), 0.5, seed + k, LEAF, 0.72);
   };
   grass(0, x0 === w ? w : x0);
   if (pool) {
@@ -217,7 +247,7 @@ export const cubes = (w, h, n = null) => piece(`tea:cubes:${w}:${h}:${n}`, [-12,
     const [hw, hh] = [cw / 2 - 0.6, c / 2 - (r ? 0.2 : 0)];
     const s = P.add(poly(cr([q(-hw, -hh + 4), q(-hw + 4, -hh), q(hw - 4, -hh), q(hw, -hh + 4), q(hw, hh - 3), q(hw - 3, hh), q(-hw + 3, hh), q(-hw, hh - 3)], true, 4)), lin(cx - hw, cy - hh, cx + hw, cy + hh, [[0, '#ffffff'], [0.45, t > 0.75 ? '#f6e0cc' : '#f5f3f2'], [1, t > 0.75 ? '#d8b8a4' : '#c6d0e0']]), true, { lw: 2.2 });
     P.detail(poly([q(-hw, -hh), q(hw, -hh), q(hw - 6, -hh + 7), q(-hw + 6, -hh + 7)]), rgba('#ffffff', 0.9), { clip: s });
-    for (let m = 0; m < 26; m++) { const p = q((hash(m * 1.7 + k + r * 5) - 0.5) * hw * 1.8, (hash(m * 2.9 + k * 3 + r) - 0.5) * hh * 1.8); P.detail(ell(p[0], p[1], 1.2, 1), rgba(m % 3 ? '#a8b4cc' : '#ffffff', m % 3 ? 0.4 : 1), { clip: s }); }
+    for (let m = 0; m < 11; m++) { const p = q((hash(m * 1.7 + k + r * 5) - 0.5) * hw * 1.8, (hash(m * 2.9 + k * 3 + r) - 0.5) * hh * 1.8); P.detail(ell(p[0], p[1], 1.2, 1), rgba(m % 3 ? '#a8b4cc' : '#ffffff', m % 3 ? 0.4 : 1), { clip: s }); }
     if (n == null && k === Math.floor(many / 2) && r === 1) flower(P, cx, cy, 11, { clip: s });
   }
   if (n != null) { const r = P.add(ell(w / 2, h * 0.5, 15, 15), CHINA[1], true, { lw: 1.9 }); P.stroke(Array.from({ length: 25 }, (_, i) => [w / 2 + Math.cos((i / 24) * TAU) * 12, h * 0.5 + Math.sin((i / 24) * TAU) * 12]), COBALT[1], 1.2, { clip: r }); num(P, n, w / 2, h * 0.5 + 8, 16, { clip: r }); }
@@ -231,30 +261,33 @@ export const ground = (id, prof, w, top, deep, pond) => piece(`tea:ground:${id}:
   const xs = [...new Set([...Array.from({ length: Math.ceil((w + 48) / 6) }, (_, i) => -24 + i * 6), ...prof.map((e) => e[0]).filter((x) => x > -24 && x < w + 24)])].sort((a, b) => a - b);
   const run = (d, f = () => 0) => xs.map((x) => [x, Y(x) + d + f(x)]);
   const body = P.add(poly([...run(0), [w + 24, deep + 40], [-24, deep + 40]]), EARTH[2], true, { lw: 2.4 });
-  // years of pressed leaves, one harvest on another
-  for (let k = 0; k < 9; k++) P.detail(poly([...run(14 + k * 13, (x) => 5 * Math.sin((x + id) * 0.013 + k * 1.9) + 2.4 * Math.sin((x + id) * 0.05 + k)), [w + 24, deep + 40], [-24, deep + 40]]), mixHex(EARTH[1 + Math.min(3, Math.floor(k / 2.2))], k % 2 ? LEAF[5] : EARTH[4], 0.12 + 0.05 * k), { clip: body });
-  for (let n = Math.floor((id - 20) / 5); n * 5 < id + w + 20; n++) { const x = n * 5 - id; const d = 20 + 100 * hash(n * 1.37); P.detail(leaf(x, Y(x) + d, 6 + 5 * hash(n * 3.1), 0.5 * (hash(n * 5.7) - 0.5) + (hash(n) > 0.5 ? 0 : 3.14), 0.2), rgba([EARTH[0], EARTH[5], LEAF[4]][n % 3 < 0 ? 0 : n % 3], 0.55), { clip: body }); }
-  // what he's dropped: bits of cup, and now and then a whole one
-  for (let n = Math.floor((id - 30) / 46); n * 46 < id + w + 30; n++) { const x = n * 46 - id + 26 * hash(n * 2.2); const d = 30 + 64 * hash(n * 4.1); if (hash(n * 9.1) > 0.42) sherd(P, x, Y(x) + d, 5 + 5 * hash(n * 6.1), n * 3.7, { clip: body, a: hash(n) * 3 }); }
-  for (let n = Math.floor((id - 60) / 330); n * 330 < id + w + 60; n++) {
-    const x = n * 330 - id + 150 * hash(n * 3.3 + 1); const y = Y(x) + 62 + 12 * hash(n);
-    if (n % 2 === 0) { const s = P.add(poly(cr([[x - 17, y - 12], [x - 13, y + 8], [x, y + 13], [x + 13, y + 8], [x + 17, y - 12], [x, y - 9]], true, 5)), lin(x - 17, 0, x + 17, 0, [[0, CHINA[1]], [0.6, CHINA[2]], [1, CHINA[3]]]), true, { lw: 2, clip: body }); flower(P, x, y, 7, { clip: s }); P.detail(ell(x, y - 11, 15, 3), EARTH[4], { clip: s }); } else {
-      P.stroke(cr([[x - 26, y - 6], [x - 6, y + 2], [x + 14, y + 8]], false, 5), INK, 6, { clip: body }); P.stroke(cr([[x - 26, y - 6], [x - 6, y + 2], [x + 14, y + 8]], false, 5), '#c8d4dc', 3.2, { clip: body }); const s = P.add(ell(x + 21, y + 10, 10, 6, 0.3), '#dce6ea', true, { lw: 1.8, clip: body }); P.detail(ell(x + 19, y + 8, 6, 2.6, 0.3), '#ffffff', { clip: s }); }
-  }
-  P.detail(poly([...run(12), ...run(30).reverse()]), rgba('#1c1a26', 0.28), { clip: body });
-  // the path: every cup he ever broke, set in a row
+  // years of pressed leaves, one harvest on another, each a little further into the dark
+  for (let k = 0; k < 5; k++) P.detail(poly([...run(18 + k * 27, (x) => 7 * Math.sin((x + id) * 0.011 + k * 1.9) + 3 * Math.sin((x + id) * 0.037 + k)), [w + 24, deep + 40], [-24, deep + 40]]), mixHex(mixHex(EARTH[2], EARTH[4], (k + 1) / 5), LEAF[5], 0.1 + 0.05 * k), { clip: body });
+  for (let n = Math.floor((id - 20) / 23); n * 23 < id + w + 20; n++) { const x = n * 23 - id + 14 * hash(n * 2.2); const d = 24 + 96 * hash(n * 1.37); P.detail(leaf(x, Y(x) + d, 9 + 7 * hash(n * 3.1), 0.5 * (hash(n * 5.7) - 0.5) + (hash(n) > 0.5 ? 0 : 3.14), 0.22), rgba(n % 2 ? EARTH[1] : EARTH[4], 0.4), { clip: body }); }
+  P.detail(poly([...run(12), ...run(34).reverse()]), rgba('#2c2030', 0.22), { clip: body, blur: 3 });
+  // the path: every cup he ever broke, big pieces of them, mended into one with gold
   const dip = (x) => pond && x > pond[0] - 2 && x < pond[1] + 2;
-  const band = P.add(poly([...run(0), ...run(13, (x) => 1.4 * Math.sin((x + id) * 0.2)).reverse()]), mixHex(STONE[3], COBALT[4], 0.25), true, { lw: 2.2 });
-  for (let n = Math.floor((id - 14) / 10.5); n * 10.5 < id + w + 14; n++) {
-    const x = n * 10.5 - id; const m = mod(Math.floor(hash(n * 1.9) * 12), 12);
-    const [a, b] = [x + 0.9, x + 9.8];
-    const cut = 4 + 5 * hash(n * 3.3);
-    const bits = [[[a, Y(a) + 0.8], [b, Y(b) + 0.8], [b - 1, Y(b) + cut], [a + 0.6, Y(a) + cut + 1.4]], [[a + 0.4, Y(a) + cut + 2.6], [b - 0.6, Y(b) + cut + 1.4], [b, Y(b) + 12.4], [a, Y(a) + 12.4]]];
-    bits.forEach((q, k) => { const c = [CHINA[1], CHINA[0], COBALT[1], CHINA[2], COBALT[2], CHINA[1], LEAF[1], CHINA[1], COBALT[0], CHINA[1], GOLD[1], CHINA[2]][mod(m + k * 5, 12)]; const s = poly(q); P.detail(s, c, { clip: band }); if (c === CHINA[1]) { const [mx, my] = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2]; if (m % 2) P.stroke([[mx - 6, my + 1], [mx + 6, my - 1]], COBALT[2], 1.3, { clip: [band, s] }); else P.detail(ell(mx, my, 1.9, 1.7), COBALT[2], { clip: [band, s] }); } });
+  const band = P.add(poly([...run(0), ...run(13.4, (x) => 1.2 * Math.sin((x + id) * 0.07)).reverse()]), GOLD[2], true, { lw: 2, lc: edge(CHINA[3]) });
+  for (let n = Math.floor((id - 60) / 31); n * 31 < id + w + 60; n++) {
+    const cut = (j) => [j * 31 - id + 13 * (hash(j * 1.9) - 0.5), 5 * (hash(j * 4.3) - 0.5)];
+    const [[a, sa], [b, sb]] = [cut(n), cut(n + 1)];
+    const m = mod(Math.floor(hash(n * 2.7) * 9), 9);
+    const bend = [];
+    for (let k = 0; k <= 5; k++) { const x = lerp(a + 0.8 + sa, b - 0.8 + sb, k / 5); bend.push([x, Y(x) + 0.6]); }
+    const low = [];
+    for (let k = 5; k >= 0; k--) { const x = lerp(a + 0.8 - sa, b - 0.8 - sb, k / 5); low.push([x, Y(x) + 12.6]); }
+    const q = poly([...bend, ...low]);
+    const mx = (a + b) / 2; const my = Y(mx);
+    const blue = m === 4;
+    P.detail(q, lin(0, my, 0, my + 13, blue ? [[0, COBALT[1]], [0.5, COBALT[2]], [1, COBALT[3]]] : [[0, '#ffffff'], [0.45, CHINA[1]], [1, mixHex(CHINA[2], CHINA[3], 0.6)]]), { clip: band });
+    const on = { clip: [band, q] };
+    if (m === 1 || m === 6) for (const [d, t] of [[7.4, 2.2], [10.2, 0.8]]) P.stroke(low.map(([x]) => [x, Y(x) + d]), COBALT[2], t, on);
+    else if (m === 2) flower(P, mx, my + 6.6, 4.6, on);
+    else if (m === 7) spray(P, [[mx - 10, Y(mx - 10) + 8], [mx, my + 6], [mx + 10, Y(mx + 10) + 6]], { ...on, l: 5, n: 4, w: 0.9 });
   }
-  P.stroke(run(1.2), rgba('#ffffff', 0.95), 2, { clip: band });
-  P.detail(poly([...run(9.6), ...run(14).reverse()]), rgba('#1a2a44', 0.34), { clip: band });
-  for (let n = Math.floor((id - 40) / 64); n * 64 < id + w + 40; n++) { const x = n * 64 - id + 34 * hash(n * 5.1); if (!dip(x)) tuft(P, x, Y(x) + 0.8, n, LEAF, 0.7); }
+  P.stroke(run(1.4), rgba('#ffffff', 0.9), 1.6, { clip: band });
+  P.detail(poly([...run(10), ...run(15).reverse()]), rgba('#33507c', 0.22), { clip: band });
+  for (let n = Math.floor((id - 40) / 118); n * 118 < id + w + 40; n++) { const x = n * 118 - id + 70 * hash(n * 5.1); if (!dip(x)) tuft(P, x, Y(x) + 0.8, n, LEAF, 0.76); }
   if (pond) {
     const [a, b, y] = pond;
     const bed = xs.filter((x) => x >= a && x <= b);
@@ -269,8 +302,8 @@ export const ground = (id, prof, w, top, deep, pond) => piece(`tea:ground:${id}:
 // ---------- ways up ----------
 // a tea bag's string, `h` long, its paper tag near the end
 export const string = (h) => piece(`tea:string:${h}`, [-22, -14, 26, h + 2], (P) => {
-  P.stroke([[0, -8], [0, h]], INK, 7);
-  P.stroke([[0, -8], [0, h]], '#f6ecd8', 3.8);
+  P.stroke([[0, -8], [0, h]], '#b09a88', 5.8);
+  P.stroke([[0, -8], [0, h]], '#f8efdc', 4);
   for (let y = -6; y < h; y += 6) P.stroke([[-1.8, y + 2.4], [1.8, y]], rgba('#b89c80', 0.95), 1.2);
   for (let y = 60; y < h - 50; y += 74) { P.add(ell(0, y, 4.6, 3.8), '#fffaf0', true, { lw: 1.8 }); P.detail(ell(-1, y - 1, 1.8, 1.2), '#ffffff'); }
   P.add(soft(-9, -9, 18, 10, 4), lin(0, -9, 0, 1, [[0, BAMBOO[0]], [1, BAMBOO[3]]]), true, { lw: 2 });
@@ -321,7 +354,7 @@ export const lime = (w) => piece(`tea:lime:${w}`, [-5, -5, w + 5, w / 2 + 10], (
 }, { ...O });
 export const biscuit = (w) => piece(`tea:biscuit:${w}`, [-6, -6, w + 6, 26], (P) => {
   const e = []; for (let x = 0; x <= w; x += 7) e.push([x, x / 7 % 2 ? -0.4 : 0.8]);
-  const s = P.add(poly([...e, [w + 2, 4], [w + 1, 16], ...e.slice().reverse().map(([x], i) => [x, i % 2 ? 19.6 : 18]), [-1, 16], [-2, 4]]), lin(0, 0, 0, 20, [[0, '#ffe8b4'], [0.4, '#f0c07c'], [1, '#c08450']]), true, { lw: 2.4, lc: '#4c2c30' });
+  const s = P.add(poly([...e, [w + 2, 4], [w + 1, 16], ...e.slice().reverse().map(([x], i) => [x, i % 2 ? 19.6 : 18]), [-1, 16], [-2, 4]]), lin(0, 0, 0, 20, [[0, '#ffe8b4'], [0.4, '#f0c07c'], [1, '#c08450']]), true, { lw: 2.4,  });
   P.stroke([[2, 2.4], [w - 2, 2.4]], '#fff6d8', 2, { clip: s });
   for (let k = 0; k < 5; k++) for (const y of [8, 14]) P.detail(ell(10 + (k * (w - 20)) / 4 + (y > 10 ? 6 : 0), y, 1.6, 1.3), '#9a6440', { clip: s });
   for (let k = 0; k < 16; k++) P.detail(ell(w * hash(k * 2.3), 4 + 13 * hash(k * 3.7), 1.2, 0.9), '#ffffff', { clip: s, alpha: 0.9 });
