@@ -61,7 +61,8 @@ export const earth = (n, x0, x1, L, floor, key) => {
       const x = a + (b - a) * hash(n * 31 + k);
       const y = top + 34 + (floor - top) * hash(n * 17 + k * 3) ** 1.2;
       const r = 2 + 8 * hash(n + k * 7) ** 3;
-      if (!free(x, y, r)) continue;
+      // (none across the edge of this strip: the next strip has its own stones, so it would show half of one)
+      if (x - r * 1.3 - 2 < x0 || x + r * 1.3 + 2 > x1 || !free(x, y, r)) continue;
       const s = poly(cr([[x - r * 1.3, y + r * 0.3], [x - r * 0.6, y - r * 0.8], [x + r * 0.5, y - r * 0.9], [x + r * 1.3, y], [x + r * 0.5, y + r * 0.8], [x - r * 0.7, y + r * 0.8]], true, 5));
       P.add(s, lin(0, y - r, 0, y + r, [[0, '#e8b48c'], [0.5, '#b07860'], [1, '#744850']]), r > 4, { lw: 1.1, lc: SOIL[4], alpha: r > 4 ? 1 : 0.6 });
       P.detail(ell(x - r * 0.4, y - r * 0.4, r * 0.4, r * 0.2, -0.3), rgba('#ffe8c8', 0.6));
