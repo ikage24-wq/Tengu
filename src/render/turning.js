@@ -2,7 +2,7 @@
 // "some animated props need to be polished, I've seen some just flip". Nothing alive is ever mirrored from one frame to
 // the next: it slows, comes round nose first (its own front view), and goes off the other way.
 // Grass and hanging things have the same fault when they lean "away from you": use `leanOff`, never Math.sign(x - you.x).
-// Used by: dawnbeach/, practicefield/, sunnydock/, petalmeadow/, cloverhills/, lanternlagoon/.
+// Used by: dawnbeach/, practicefield/, sunnydock/, petalmeadow/, cloverhills/, lanternlagoon/, stonewind/.
 import { TAU, clamp, smoothU } from './bossart/kit.js';
 
 // Which way something at x leans to keep out of your way, -1..1: straight up as you pass, never a snap

@@ -7,19 +7,20 @@
 //   drawStoneFront   over the night's shade: lantern light; the wind itself, once the story brings it back
 // The still parts are painted once (bossart/kit.js pieces: rock, park, wild). Every position is read from the map
 // (layout.js), so whatever the studio moves, this draws there.
-import { TAU, cr, lerp, clamp, smoothU, rgba, paintAhead } from '../bossart/kit.js';
+import { TAU, cr, lerp, clamp, smoothU, rgba, ribbon, paintAhead } from '../bossart/kit.js';
 import { phase } from '../phase.js';
 import { MOBS } from '../../data/mobs.js';
 import { drawMonster } from '../monsters.js';
 import { driftOffset } from '../../world/physics.js';
 import { rumbleAt } from '../../world/rumble.js';
 import { vis, live, remember, blank, toward, near, far, windy, brush, thrown, line, dot, steam, star } from '../livekit.js';
+import { leanOff, drawTurn } from '../turning.js';
 import { layoutOf } from './layout.js';
 import { drawFar } from './back.js';
-import { ST, INK, SOCK, WOOD, GOLD, GREEN, hash, both, at, stand, glow, cord } from './paint.js';
-import { bed, wave, WAVE, devil, tornado, lip, swirl, swirlLines, scoop, eddy, hole, cave, drift } from './rock.js';
-import { gate, CHIMES, chime, beyond, booth, blind, CACTUS, cactus, cactusarm, hat, cloud, ticket, peg, meter, DIAL, forecast, card, needle, JARS, JARSHELF, stall, jar, cork, stalllamp, MILL, mill, sails, millwheel, wheelstand, road, ladder } from './park.js';
-import { boat, oar, bath, duck, bed as brassbed, mattress, step, DOORAT, frontdoor, bit, MACHINE, machine, bag, plank, kite, bow, sockpole, banner, TUMBLE, tumbleweed, notice } from './wild.js';
+import { ST, INK, EDGE, SOCK, WOOD, GOLD, GREEN, hash, both, at, stand, glow, cord, lie, ROPE } from './paint.js';
+import { bed, wave, WAVE, devil, tornado, lip, swirl, swirlLines, scoop, hole, cave, drift, stone } from './rock.js';
+import { gate, CHIMES, chime, beyond, booth, blind, slip, CACTUS, cactus, cactusarm, hat, cloud, ticket, peg, meter, DIAL, forecast, card, needle, JARS, JARSHELF, stall, jar, cork, stalllamp, MILL, mill, sails, millwheel, wheelstand, road, ladder } from './park.js';
+import { boat, oar, bath, duck, bed as brassbed, mattress, step, DOORAT, frontdoor, bit, MACHINE, machine, bag, plank, kite, bow, sockpole, banner, TUMBLE, tumbleweed, notice, kidBody, kidHead } from './wild.js';
 
 const isHere = (map) => map?.look?.painted === 'stonewind';
 const sq = (v) => v * v;
@@ -30,14 +31,15 @@ let KEY = null;
 let PROF = []; // the Tornado's outline: [height from its foot, half width]
 let SWIRLS = []; // the Great Swirl, in stretches
 let LINES = [[], []]; // and its outer and inner line
+let STREAMS = []; // and the lines light runs along in it
 let TUFTS = [];
 let PEBBLES = [];
 // the Tornado's own gusts: [height, side, size]
 const WHIPS = [[-118, -1, 22], [-262, -1, 27], [-352, 1, 20], [-500, 1, 24]];
 // what else it's holding: [what, height, side]
-const STUCK = [['umbrella', -116, 1], ['boots', -190, -1], ['washing', -326, 1], ['chair', -396, -1], ['mailbox', -556, 1]];
-// holes in the Swirl's face: [from its face, height, size]
-const HOLES = [[78, -118, 11], [116, -150, 7], [64, -404, 12], [250, -442, 10], [424, -262, 9], [560, -196, 12], [604, -232, 8], [640, -470, 9]];
+const STUCK = [['umbrella', -116, 1], ['washing', -326, 1]];
+// hollows in the Swirl's face, few and far apart: [from its face, height, size]
+const HOLES = [[64, -404, 11], [424, -262, 9], [604, -122, 10]];
 
 const halfAt = (y) => {
   const i = Math.max(1, PROF.findIndex(([q]) => q <= y));
@@ -59,6 +61,7 @@ function use(map) {
   if (L.SWIRL && L.BACK) {
     const [x0, x1] = [-L.SWIRL.r - 14, L.WIDTH - L.SWIRL.x];
     LINES = swirlLines(L.WIDTH - L.SWIRL.x, L.GY - L.BACK.y, L.SWIRL.r, L.SWIRL.face - L.SWIRL.x);
+    STREAMS = Array.from({ length: 88 }, (_, k) => lie(...LINES, 0.035 + 0.93 * hash(k * 1.7)));
     const n = Math.ceil((x1 - x0) / 250);
     for (let k = 0; k < n; k++) SWIRLS.push([Math.round(lerp(x0, x1, k / n)), Math.round(lerp(x0, x1, (k + 1) / n))]);
   }
@@ -69,7 +72,7 @@ function use(map) {
   PEBBLES = [];
   for (let x = 24, k = 0; x < L.WIDTH; x += 42 + 60 * hash(k), k++) {
     if (free(x)) TUFTS.push({ x, y: L.groundY(x), k, h: 8 + 7 * hash(k * 3) });
-    if (k % 2) PEBBLES.push({ x: x + 22, y: L.groundY(x + 22), r: 1.6 + 2 * hash(k * 5), k });
+    if (k % 5 === 1) PEBBLES.push({ x: x + 22, y: L.groundY(x + 22), r: 2.6 + 2.2 * hash(k * 5), k });
   }
   if (L.BACK) for (let x = L.SWIRL.x + 90, k = 300; x < L.WIDTH - 10; x += 60 + 70 * hash(k), k++) if ([L.WINDMILL?.x, L.DOORS.north?.x, ...L.LADDERS.map((l) => l.x)].every((q) => q == null || Math.abs(q - x) > 60)) TUFTS.push({ x, y: L.BACK.y, k, h: 7 + 7 * hash(k * 3) });
 }
@@ -146,12 +149,6 @@ export function drawStoneGround(ctx, map, cam, width, time) {
     const up = G - L.BACK.y;
     for (const [a, b] of SWIRLS) if (see(x + a, x + b)) at(ctx, swirl(L.WIDTH - x, up, r, face - x, a, b), x, G);
     running(ctx, map, cam, width, time);
-    for (const e of L.EDDIES) if (see(e.x - 60, e.x + e.r * 4.4)) {
-      ctx.save();
-      ctx.globalAlpha *= 0.72;
-      at(ctx, eddy(e.r, (e.x % 7) * 0.4), e.x, e.y);
-      ctx.restore();
-    }
     for (const [dx, dy, s] of HOLES) if (see(face + dx - 20, face + dx + 20)) at(ctx, hole(s, 1), face + dx, G + dy);
     for (const s of L.SHELVES) if (see(s.x - 20, s.x + s.w + 20)) at(ctx, scoop(s.w, 62, 1), s.x, s.y);
   }
@@ -168,7 +165,6 @@ function running(ctx, map, cam, width, time) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   for (let k = 0; k < 88; k++) {
-    const f = 0.035 + 0.93 * hash(k * 1.7);
     const len = 7 + 9 * hash(k * 5.1);
     const n = LINES[0].length - 1;
     const head = mod(hash(k * 3.3) * (n + len) + go * (0.8 + 0.5 * hash(k * 7.7)), n + len);
@@ -177,8 +173,7 @@ function running(ctx, map, cam, width, time) {
       const q = head - (len * i) / 9;
       if (q < 0 || q > n - 0.01) continue;
       const j = Math.floor(q);
-      const on = ([O, I], m) => [lerp(O[m][0], I[m][0], f), lerp(O[m][1], I[m][1], f)];
-      const [a, b] = [on(LINES, j), on(LINES, j + 1)];
+      const [a, b] = [STREAMS[k][j], STREAMS[k][j + 1]];
       p.push([lerp(a[0], b[0], q - j), lerp(a[1], b[1], q - j)]);
     }
     if (p.length < 3 || !p.some(([x]) => vis(cam, width, x + L.SWIRL.x, x + L.SWIRL.x))) continue;
@@ -274,23 +269,28 @@ function street(ctx, map, cam, width, time) {
 function pebble(ctx, map, { x, y, r, k }, time) {
   const q = map.swCalm ? 0 : rumbleAt(time, map.night ?? 0);
   const hop = q * 4 * Math.abs(Math.sin(time * 13 + k * 2.1));
-  dot(ctx, x, y + 1, r + 1.2, r * 0.8 + 1, INK);
-  dot(ctx, x, y - hop, r + 1, r * 0.82 + 1, INK);
-  dot(ctx, x, y - hop, r, r * 0.82, [ST.coral, ST.apricot, ST.rose][k % 3]);
-  dot(ctx, x - r * 0.3, y - hop - r * 0.3, r * 0.4, r * 0.26, ST.crust);
+  at(ctx, stone(k % 3), x, y + 1.4 - hop, 0, r / 3.4);
 }
+// dry grass: long thin blades, gold at their tips
 function tuft(ctx, map, { x, y, k, h }, time, w) {
   let push = 0;
   const you = map.live?.you;
-  for (const b of [you, ...(map.live?.mobs ?? [])]) if (b && Math.abs(b.y - y) < 30 && Math.abs(b.x - x) < 20) push += (b.x < x ? 1 : -1) * (1 - Math.abs(b.x - x) / 20);
+  for (const b of [you, ...(map.live?.mobs ?? [])]) if (b && Math.abs(b.y - y) < 30 && Math.abs(b.x - x) < 24) push += leanOff(x, b.x, 24);
   const s = toward(map, `tuft${k}`, clamp(push, -1, 1), time, 6);
-  const n = 3 + (k % 3);
-  for (let pass = 0; pass < 2; pass++) for (let j = 0; j < n; j++) {
-    const a = (j - (n - 1) / 2) * 0.3 + 0.05 * Math.sin(time * 1.1 + k + j) + s * 0.7 + w * (0.55 + 0.16 * Math.sin(time * 8 + x * 0.05 + j));
-    const l = h * (0.7 + 0.4 * hash(k + j * 3));
-    const p = [[x + (j - (n - 1) / 2) * 1.8, y + 1], [x + (j - (n - 1) / 2) * 1.8 + Math.sin(a * 0.6) * l * 0.5, y - Math.cos(a * 0.6) * l * 0.5], [x + (j - (n - 1) / 2) * 1.8 + Math.sin(a) * l, y - Math.cos(a) * l]];
-    if (pass) line(ctx, p, j % 2 ? '#ffd88c' : '#e8a868', 1.7);
-    else line(ctx, p, INK, 3.4);
+  const n = 6 + (k % 3);
+  for (let j = 0; j < n; j++) {
+    const u = (j / (n - 1)) * 2 - 1;
+    const a = u * 0.62 + 0.06 * Math.sin(time * 1.1 + k + j) + s * 0.7 + w * (0.55 + 0.16 * Math.sin(time * 8 + x * 0.05 + j));
+    const l = h * (1.15 - 0.45 * Math.abs(u)) * (0.75 + 0.5 * hash(k + j * 3));
+    const [x0, x1, y1] = [x + u * 3, x + u * 3 + Math.sin(a) * l, y + 1 - Math.cos(a) * l];
+    const [mx, my] = [x0 + Math.sin(a * 0.4) * l * 0.55, y + 1 - Math.cos(a * 0.4) * l * 0.55];
+    const t = 1.25;
+    ctx.fillStyle = ['#e0a080', '#f4c48c', '#ffe0a4'][(j + k) % 3];
+    ctx.beginPath();
+    ctx.moveTo(x0 - t, y + 2);
+    ctx.quadraticCurveTo(mx - t * 0.7, my, x1, y1);
+    ctx.quadraticCurveTo(mx + t * 0.7, my, x0 + t, y + 2);
+    ctx.fill();
   }
 }
 
@@ -322,7 +322,7 @@ function theBooth(ctx, map, time) {
   const { x, y } = L.BOOTH;
   const w = windy(map, time);
   stand(ctx, booth(), x, y);
-  // who's that? the blind goes up a finger, two eyes look, and it drops again. (After the wind it stays up.)
+  // the blind goes up a finger as you come, a ticket comes out along the shelf, and goes back in. (After the wind it stays up.)
   const you = near(map, x, y, 92, 90);
   const v = live(map, time).v;
   if (you && !v.boothOn) v.boothAt = time;
@@ -334,16 +334,9 @@ function theBooth(ctx, map, time) {
   ctx.beginPath();
   ctx.rect(x - 21, y - 73, 42, 32);
   ctx.clip();
-  if (open > 0.1) {
-    const blink = mod(time, 2.1) > 1.98 ? 0.15 : 1;
-    const dx = clamp(((map.live?.you?.x ?? x) - x) * 0.03, -2, 2);
-    for (const s of [-1, 1]) {
-      dot(ctx, x + s * 6, y - 48, 3.4, 3.8 * blink, '#fff6d8');
-      dot(ctx, x + s * 6 + dx, y - 47.6, 1.6, 2.2 * blink, '#2a1438');
-    }
-  }
   at(ctx, blind(), x, y - 73 - 30 * open);
   ctx.restore();
+  if (open > 0.04) at(ctx, slip(), x - 12, y - 41, 0.05 * Math.sin(time * 7) * peek, 1, Math.min(1, open * 2.2));
 }
 function hatCactus(ctx, map, { x, y, k }, time, w) {
   const C = CACTUS[k];
@@ -390,7 +383,7 @@ function string(ctx, map, c, time, w) {
     const u = i / 12;
     p.push([lerp(x0, gx, u) + (1 - w) * 5 * Math.sin(u * 5 + time * 0.8 + c.k) * Math.sin(Math.PI * u), lerp(y0, gy - 7, u)]);
   }
-  cord(ctx, p, 1.8);
+  cord(ctx, p, 1.8, ROPE);
   stand(ctx, peg(), gx, gy);
 }
 function parkedCloud(ctx, map, c, time, w) {
@@ -611,8 +604,8 @@ function theSock(ctx, map, time, w) {
   };
   ctx.lineJoin = 'round';
   band(0, N);
-  ctx.strokeStyle = SOCK[3];
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = EDGE;
+  ctx.lineWidth = 2.6;
   ctx.stroke();
   for (let k = 0; k < N; k += 2) {
     band(k, k + 2);
@@ -685,11 +678,11 @@ function theKite(ctx, map, time, w) {
       const u = i / 9;
       t.push([p0[0] - v * 0.5 * u + (58 * w) * u + 5 * Math.sin(time * 2.2 - i * 0.8 + s * 2) * u, p0[1] + 66 * u * (1 - 0.35 * w) + 3 * Math.sin(time * 1.7 - i + s)]);
     }
-    cord(ctx, t, 1.2);
+    cord(ctx, t, 1.2, ROPE);
     for (let i = 2; i <= 9; i += 2) at(ctx, bow(i / 2 + s), t[i][0], t[i][1], 0.3 * Math.sin(time * 3 - i) + v * 0.004);
   }
   // the string, down to the Kid who keeps it up by running
-  const hand = [kx + lead * 11, ky - 18];
+  const hand = [kx + 11 * clamp(v / 26, -1, 1), ky - 18];
   const l = [];
   for (let i = 0; i <= 14; i++) {
     const u = i / 14;
@@ -703,8 +696,17 @@ function theKite(ctx, map, time, w) {
   ctx.translate(-p.w / 2, dip * 0.5);
   both(ctx, kite(p.w));
   ctx.restore();
-  if (Math.abs(v) > 8) RUNNER.dir = RUNNER.heading = lead;
-  kid(ctx, RUNNER, kx, ky, time, Math.abs(v) > 8 ? 'walk' : 'idle');
+  // it slows, comes round face on, and is off the other way
+  const trot = Math.abs(Math.sin(time * 9)) * clamp(Math.abs(v) / 20, 0, 1);
+  ctx.save();
+  ctx.translate(kx, ky);
+  drawTurn(ctx, clamp(v / 26, -1, 1), () => kid(ctx, RUNNER, 0, 0, time, 'walk'), (q) => {
+    ctx.scale(0.8, 0.8);
+    both(ctx, kidBody());
+    ctx.translate(q * 1.8, 0.8 - 1.2 * trot);
+    both(ctx, kidHead(Math.abs(q) > 0.6 ? 1 : 0));
+  }, 0.62);
+  ctx.restore();
   // its little feet throw up sand
   if (Math.abs(v) > 40) for (let k = 0; k < 4; k++) {
     const u = mod(time * 2.4 + k / 4, 1);
@@ -752,13 +754,13 @@ export function drawStoneLife(ctx, map, cam, width, height, time) {
   // grit still going round the Tornado, as if it hadn't heard
   if (L.TORNADO && see(L.TORNADO.x - 260, L.TORNADO.x + 260)) {
     const top = PROF.at(-1)[0];
-    for (let k = 0; k < 46; k++) {
+    for (let k = 0; k < 20; k++) {
       const u = mod(time * (0.2 + 0.14 * hash(k)) + hash(k * 3), 1);
       const a = (u * 2 - 1) * Math.PI * 0.52;
       const y = top * (0.03 + 0.93 * hash(k * 7)) - u * 9;
       const r = halfAt(y) + 5;
       const l = [0, 0.05, 0.1].map((q) => [L.TORNADO.x + Math.sin(a - q) * r, G + y + Math.cos(a - q) * r * 0.16]);
-      line(ctx, l, `rgba(255,250,232,${0.9 * Math.sin(Math.PI * u)})`, 1.2 + 1.2 * hash(k * 2));
+      line(ctx, l, `rgba(255,250,232,${0.7 * Math.sin(Math.PI * u)})`, 1 + hash(k * 2));
     }
   }
   for (const d of L.DEVILS) if (see(d.x - 20, d.x + d.w + 20)) for (let k = 0; k < 12; k++) {
@@ -774,23 +776,24 @@ export function drawStoneLife(ctx, map, cam, width, height, time) {
     const [x, y0, y1] = [L.PUFF.x, L.MACHINE.y + MACHINE.horn[1], L.PUFF.top];
     const gap = PUMP / 2;
     for (let j = 0; j < 2; j++) {
+      const n = Math.floor((time - PUMP * 0.06) / gap) - j;
       const u = (sinceBlow(time) + j * gap) / (gap * 2);
-      const e = 1 - (1 - u) ** 1.7;
-      const y = lerp(y0 - 4, y1, e);
-      const r = 17 + 13 * u;
-      ctx.save();
-      ctx.globalAlpha *= Math.min(1, u * 9) * (1 - u) ** 0.8;
-      for (const s of [-1, 1]) {
-        const p = [];
-        for (let i = 0; i < 18; i++) {
-          const a = i * 0.36;
-          const q = r * 0.5 * (1 - i / 22);
-          p.push([x + s * (r * 0.52 - Math.cos(a) * q), y + 4 - Math.sin(a) * q * 0.9]);
-        }
-        p.unshift([x + s * 3, y + 26 + 10 * u]);
-        line(ctx, p, rgba('#7c94c8', 0.75), 6.4);
-        line(ctx, p, '#ffffff', 4);
+      const y = lerp(y0 - 4, y1, 1 - (1 - u) ** 1.7);
+      const s = n % 2 ? 1 : -1;
+      const r = 6 + 9 * u;
+      // up out of the bell, over to one side, and round once into itself
+      const l = [[x - s * 2, y + 34 + 8 * u], [x - s * 5, y + 20], [x - s * 3, y + 8]];
+      for (let i = 0; i <= 14; i++) {
+        const a = i * 0.46;
+        const q = r * (1 - i / 19);
+        l.push([x + s * (r - 3 - Math.cos(a) * q), y - Math.sin(a) * q]);
       }
+      ctx.save();
+      ctx.globalAlpha *= 0.85 * Math.min(1, u * 9) * (1 - u) ** 0.8;
+      ctx.beginPath();
+      for (const p of ribbon(l, (v) => 1 + 5 * Math.sin(Math.PI * v), { n: 4 })) ctx.lineTo(...p);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
       ctx.restore();
     }
     for (let k = 0; k < 7; k++) {
@@ -823,20 +826,6 @@ export function drawStoneLife(ctx, map, cam, width, height, time) {
       dot(ctx, x - 8 - 50 * q, y - 20 * q * q + 3 * Math.sin(j * 2.2 + u * 4), (4 + s * 0.5) * (0.45 + q * 0.75) * (1 - j * 0.1), (4 + s * 0.5) * (0.4 + q * 0.6) * (1 - j * 0.1), j % 2 ? '#fff4dc' : '#ffffff');
     }
     ctx.restore();
-  });
-  // who lives in the holes
-  if (L.SWIRL) HOLES.forEach(([dx, dy, s], k) => {
-    const [x, y] = [L.SWIRL.face + dx, G + dy];
-    if (s < 9 || !see(x - 20, x + 20)) return;
-    const u = mod(time * 0.31 + k * 0.37, 1);
-    const close = far(map, x) < 50;
-    const open = close ? 0 : clamp(Math.min(u * 12, (0.62 - u) * 12), 0, 1) * (Math.abs(u - 0.3) < 0.012 ? 0.1 : 1);
-    if (open < 0.06) return;
-    const look = clamp(((map.live?.you?.x ?? x) - x) * 0.01, -1.2, 1.2);
-    for (const q of [-1, 1]) {
-      dot(ctx, x + q * s * 0.34, y + 0.5, s * 0.21, s * 0.25 * open, '#fff2b0');
-      dot(ctx, x + q * s * 0.34 + look, y + 0.7, s * 0.09, s * 0.16 * open, '#2a1438');
-    }
   });
   if (shake > 0.05) for (const s of L.SWIRL && L.BACK ? [0.2, 0.42, 0.66, 0.88] : []) {
     const x = lerp(L.SWIRL.face, L.WIDTH, s);

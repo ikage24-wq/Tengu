@@ -13,7 +13,7 @@ export default {
   width: 3560, height: 1050, groundY: 1000,
   // (what's underfoot (audio/listen.js groundOf): sand on the floor, rock, and what the Tornado carried off)
   underfoot: { wave: 'stone', devil: 'stone', swirl: 'stone', band: 'stone', shelf: 'stone', cloud: 'cloud', boat: 'wood', bath: 'stone', bed: 'cloud', door: 'wood', kite: 'cloud' },
-  look: { painted: 'stonewind', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, settle: false, clouds: false, noFace: true, rainbow: 0, critters: [], noAmbient: true, light: 'canyon', sky: ['#5fc4d6', '#b4e8dc', '#fff0cc'], far: '#c8b0dc', mid: '#f0b0a0', midTrim: '#d07a7c', material: 'canyon', propKeep: 0.8 },
+  look: { painted: 'stonewind', floor: 'painted', ropes: 'painted', props: [], edges: null, drift: false, settle: false, clouds: false, noFace: true, rainbow: 0, critters: [], noAmbient: true, light: 'stillday', sky: ['#6cc0ec', '#ccf0e6', '#ffdcc0'], far: '#dcd6f4', mid: '#f0cce0', midTrim: '#d88cb0', material: 'canyon', propKeep: 0.8 },
   zones: [
     { name: 'Dry Riverbed', from: Infinity, color: '#c97a3a' },
     { name: 'Cloud Park', from: 880, color: '#6ab0c8' },
@@ -69,7 +69,6 @@ export default {
     { kind: 'windmill', x: 3010, y: 400 },
     { kind: 'tumbleweed', x: 1890, y: 386, run: 250 },
     { kind: 'notice', x: 3130, y: 850 },
-    { kind: 'eddy', x: 3480, y: 840, r: 30 }, { kind: 'eddy', x: 2976, y: 544, r: 30 }, { kind: 'eddy', x: 3100, y: 474, r: 20 },
   ],
   // Its monsters spawn by the field rule from its own floors (data/climb.js lay()); the riverbed holds 7 points, so they
   // don't herd along the bottom.
